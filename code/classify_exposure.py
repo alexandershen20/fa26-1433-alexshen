@@ -1,0 +1,237 @@
+"""Preview, estimate, or run the approved PSC classifier through EDSL.
+
+Obtain separate execution approval before running any of these commands:
+    .venv/bin/python code/classify_exposure.py
+    .venv/bin/python code/classify_exposure.py --estimate
+    .venv/bin/python code/classify_exposure.py --run
+
+Default: validate local inputs and preview the workload; no network, file writes,
+EDSL import, or credential access. --estimate uses Expected Parrot's pricing
+service but makes no model calls. --run uses Expected Parrot's hosted execution
+and can spend Expected Parrot credits; no separate OpenAI API key is required.
+No procurement outcomes are read. Labels are candidates pending human review.
+
+Completed matching runs are reused without network access. New runs preserve
+inputs, prompts, hashes, settings, timestamps, EDSL results, and response cache
+under data/derived/exposure_runs/<run hash>/. Incomplete runs stop rather than
+automatically spending again. No automatic refresh or integration with run_pilot.
+"""
+
+import argparse
+import contextlib
+import csv
+from datetime import datetime, timezone
+import hashlib
+from importlib.metadata import version
+import io
+import json
+from pathlib import Path
+import re
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[1]
+INPUT = ROOT / "data/derived/psc_classification_inputs.csv"
+PROMPT = ROOT / "code/prompts/classify_exposure.md"
+RUNS = ROOT / "data/derived/exposure_runs"
+MODEL = "gpt-5.6-sol"
+SERVICE = "openai"
+# Starting cost/quality settings; review before authorizing model calls.
+PARAMETERS = {"reasoning_effort": "low", "max_tokens": 2048, "temperature": 1}
+FIELDS = ["psc", "exposed", "justification"]
+QUESTION = "classification"
+TEMPLATE = (
+    "\n\n## PSC to classify\n"
+    "PSC code: {{ scenario.psc }}\n"
+    "Title: {{ scenario.title }}\n"
+    "Definition: {{ scenario.definition }}\n"
+)
+ANSWERING = "Return only the JSON object specified above, without additional commentary."
+
+
+def digest(content):
+    return hashlib.sha256(content).hexdigest()
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def read_inputs():
+    input_bytes, prompt_bytes = INPUT.read_bytes(), PROMPT.read_bytes()
+    prompt = prompt_bytes.decode("utf-8").strip()
+    if not prompt:
+        raise ValueError("Classification prompt is empty")
+    reader = csv.DictReader(io.StringIO(input_bytes.decode("utf-8"), newline=""))
+    if reader.fieldnames != ["psc", "title", "definition"]:
+        raise ValueError("Input columns must be exactly psc,title,definition")
+    rows, seen = [], set()
+    for line, row in enumerate(reader, 2):
+        if None in row or any(not row[field] or not row[field].strip() for field in reader.fieldnames):
+            raise ValueError(f"Input line {line}: missing or extra fields")
+        code = row["psc"]
+        if not re.fullmatch(r"[A-Z0-9]{4}", code) or code in seen:
+            raise ValueError(f"Input line {line}: malformed or duplicate PSC")
+        seen.add(code)
+        rows.append(row)
+    if not rows:
+        raise ValueError("Input CSV contains no PSCs")
+    settings = {
+        "model": MODEL, "service": SERVICE, "parameters": PARAMETERS,
+        "iterations": 1, "edsl_version": version("edsl"),
+        "input_sha256": digest(input_bytes), "prompt_sha256": digest(prompt_bytes),
+        "question_template": TEMPLATE, "answering_instructions": ANSWERING,
+        "question_type": "dict", "answer_keys": FIELDS,
+        "value_types": ["str", "int", "str"], "include_comment": False,
+        "use_api_proxy": False, "offload_execution": True,
+        "remote_inference_results_visibility": "private",
+        "disable_remote_cache": True, "skip_retry": True,
+    }
+    run_id = digest(json.dumps(settings, sort_keys=True).encode("utf-8"))
+    # Record code provenance without making comment-only edits invalidate reuse.
+    settings["script_sha256"] = digest(Path(__file__).read_bytes())
+    return rows, prompt, input_bytes, prompt_bytes, settings, RUNS / run_id
+
+
+def validate_labels(labels, codes):
+    seen = set()
+    for label in labels:
+        if not isinstance(label, dict) or set(label) != set(FIELDS):
+            raise ValueError("Response must contain exactly psc, exposed, justification")
+        code = label["psc"]
+        if not isinstance(code, str) or code not in codes or code in seen:
+            raise ValueError("Response has unexpected or duplicate PSC")
+        if type(label["exposed"]) is not int or label["exposed"] not in (0, 1):
+            raise ValueError(f"PSC {code}: exposed must be integer 0 or 1")
+        if not isinstance(label["justification"], str) or not label["justification"].strip():
+            raise ValueError(f"PSC {code}: justification must be nonempty text")
+        seen.add(code)
+    if seen != codes:
+        raise ValueError("Responses do not cover exactly the submitted PSCs")
+
+
+def write_json(path, value, secret=""):
+    text = json.dumps(value, indent=2, ensure_ascii=False) + "\n"
+    if secret:
+        text = text.replace(secret, "[REDACTED]")
+    path.write_text(text, encoding="utf-8")
+
+
+def build_job(rows, prompt):
+    # Imports stay outside preview mode. Credentials are loaded only for API modes.
+    from dotenv import dotenv_values
+    key = dotenv_values(ROOT / ".env").get("EXPECTED_PARROT_API_KEY")
+    if not key or not key.strip():
+        raise ValueError("Expected Parrot key is missing from .env")
+    from edsl import Cache, Coop, Model, QuestionDict, Scenario, ScenarioList
+    Coop._class_api_key = key
+    question = QuestionDict(
+        question_name=QUESTION, question_text=prompt + TEMPLATE,
+        answer_keys=FIELDS, value_types=["str", "int", "str"],
+        include_comment=False, permissive=False,
+        answering_instructions=ANSWERING,
+    )
+    model = Model(MODEL, service_name=SERVICE, **PARAMETERS)
+    job = question.by(ScenarioList([Scenario(row) for row in rows])).by(model)
+    return job, Cache(), key
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Classify PSC suitability using the approved rubric")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--estimate", action="store_true", help="Request cost estimate; no model calls")
+    mode.add_argument("--run", action="store_true", help="Explicitly authorize a potentially paid run")
+    args = parser.parse_args()
+    rows, prompt, input_bytes, prompt_bytes, settings, directory = read_inputs()
+    codes = {row["psc"] for row in rows}
+    print(f"Model: {MODEL}; service: {SERVICE}; EDSL: {settings['edsl_version']}")
+    print(f"Settings: {json.dumps(PARAMETERS, sort_keys=True)}")
+    print(f"Workload: {len(rows)} PSCs, one classification per PSC (excluding service-level retries).")
+    print(f"PSCs: {', '.join(sorted(codes))}")
+    print(f"Saved-run directory: {directory}")
+    if not args.run and not args.estimate:
+        print("Preview only: no API access, model calls, credential reads, or file writes.")
+        return
+
+    if args.run and directory.exists():
+        manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+        if manifest.get("status") != "complete":
+            raise ValueError("Existing run is incomplete; review it before any new paid attempt")
+        with (directory / "labels.csv").open(encoding="utf-8", newline="") as source:
+            reader = csv.DictReader(source)
+            if reader.fieldnames != FIELDS:
+                raise ValueError("Saved label columns must be exactly psc,exposed,justification")
+            labels = list(reader)
+        for label in labels:
+            if label.get("exposed") not in {"0", "1"}:
+                raise ValueError("Saved exposure must be 0 or 1")
+            label["exposed"] = int(label["exposed"])
+        validate_labels(labels, codes)
+        print(f"Reused {len(labels)} saved classifications; no API calls.")
+        print(f"Candidate labels: {directory / 'labels.csv'}")
+        return
+
+    # Suppress third-party logs and exception text so credentials cannot enter logs.
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        job, cache, key = build_job(rows, prompt)
+        if args.estimate:
+            estimate = job.estimate_job_cost(iterations=1)
+        else:
+            directory.mkdir(parents=True, exist_ok=False)
+            manifest = {**settings, "started_at_utc": utc_now(), "status": "started"}
+            write_json(directory / "manifest.json", manifest)
+            (directory / "inputs.csv").write_bytes(input_bytes)
+            (directory / "prompt.md").write_bytes(prompt_bytes)
+            try:
+                results = job.run(
+                    n=1, cache=cache, use_api_proxy=False, offload_execution=True,
+                    expected_parrot_api_key=key,
+                    remote_inference_results_visibility="private",
+                    disable_remote_cache=True, skip_retry=True, max_concurrency=1,
+                    stop_on_exception=True, raise_validation_errors=True,
+                    progress_bar=False, verbose=False, print_exceptions=False,
+                )
+                if results is None:
+                    raise ValueError("Hosted execution returned no results")
+                write_json(directory / "results.json", results.to_dict(offload_scenarios=False), key)
+                # Hosted execution does not populate the local cache supplied above.
+                results.initialize_cache_from_results()
+                cache = results.cache
+                labels = []
+                for result in results:
+                    label = result["answer"][QUESTION]
+                    if not isinstance(label, dict) or label.get("psc") != result["scenario"]["psc"]:
+                        raise ValueError("Response PSC does not match its input scenario")
+                    labels.append(label)
+                validate_labels(labels, codes)
+                labels.sort(key=lambda label: label["psc"])
+                with (directory / "labels.csv").open("w", encoding="utf-8", newline="") as target:
+                    writer = csv.DictWriter(target, fieldnames=FIELDS)
+                    writer.writeheader()
+                    writer.writerows(labels)
+                manifest["status"] = "complete"
+            finally:
+                # Preserve available responses even if execution/validation fails.
+                write_json(directory / "cache.json", cache.to_dict(), key)
+                manifest["finished_at_utc"] = utc_now()
+                if manifest["status"] != "complete":
+                    manifest["status"] = "incomplete"
+                write_json(directory / "manifest.json", manifest)
+
+    if args.estimate:
+        safe_fields = ["estimated_total_cost_usd", "total_credits_hold",
+                       "estimated_total_input_tokens", "estimated_total_output_tokens"]
+        print(json.dumps({field: estimate.get(field) for field in safe_fields}, indent=2))
+        print("Estimate only, not a spending cap; reasoning and retries can affect actual costs.")
+    else:
+        print(f"Saved {len(labels)} candidate classifications -> {directory / 'labels.csv'}")
+        print("Review adherence to the historical rubric before freezing or merging labels.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        # Do not expose provider exceptions, which may include request information.
+        print(f"Classification stopped ({type(error).__name__}); no automatic rerun.", file=sys.stderr)
+        sys.exit(1)
