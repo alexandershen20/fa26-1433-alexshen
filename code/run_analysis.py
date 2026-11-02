@@ -2,9 +2,13 @@
 
 After separate execution approval, run from the repository root:
     .venv/bin/python code/run_analysis.py --sample SAMPLE.csv --labels REVIEWED_LABELS.csv --output-dir output/analysis_run
+Or prepare binary exposure within the same run:
+    .venv/bin/python code/run_analysis.py --sample SAMPLE.csv --model-labels MODEL_LABELS.csv --reviews HUMAN_DECISIONS.csv --output-dir output/analysis_run
 
 Sample CSV requires unique four-character psc codes; other columns are allowed.
 Reviewed labels require the same PSCs and exposed=0/1, with both groups present.
+Alternatively supply --model-labels and optional --reviews. Recorded decisions
+are validated before processing; unresolved Needs review cases stop the run.
 Defaults: FY2017-2025, awarding-agency DoD, recipient-UEI suppliers.
 Requires completed downloader ZIPs and request.json records for the exact sample.
 No downloads, model calls, label decisions, or corporate-parent consolidation.
@@ -24,6 +28,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+
+from prepare_exposure import prepare_labels
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,12 +52,17 @@ def read_codes(path):
 def main():
     parser = argparse.ArgumentParser(description="Run sample-driven outcome construction and regressions")
     parser.add_argument("--sample", type=Path, required=True)
-    parser.add_argument("--labels", type=Path, required=True, help="Reviewed binary exposure CSV")
+    label_input = parser.add_mutually_exclusive_group(required=True)
+    label_input.add_argument("--labels", type=Path, help="Already-prepared binary exposure CSV")
+    label_input.add_argument("--model-labels", type=Path, help="Saved three-category model labels")
+    parser.add_argument("--reviews", type=Path, help="Human decisions to apply with --model-labels")
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for this run")
     parser.add_argument("--raw-dir", type=Path, default=ROOT / "data/raw/usaspending")
     parser.add_argument("--fy", type=int, nargs="+", default=list(range(2017, 2026)))
     parser.add_argument("--agency", choices=["awarding", "funding"], default="awarding")
     args = parser.parse_args()
+    if args.reviews and not args.model_labels:
+        parser.error("--reviews requires --model-labels")
     output, raw = args.output_dir.resolve(), args.raw_dir.resolve()
     if output.exists():
         parser.error("Output directory exists; select a new --output-dir")
@@ -61,10 +72,21 @@ def main():
     if years != list(range(min(years), max(years) + 1)) or not set(range(2017, 2023)).issubset(years):
         parser.error("Require consecutive fiscal years including FY2017-2022")
     sample_bytes, _, codes = read_codes(args.sample)
-    label_bytes, labels, label_codes = read_codes(args.labels)
-    if codes != label_codes or any(row.get("exposed") not in {"0", "1"} for row in labels):
+    sources = {"sample": (args.sample, sample_bytes, "sample.csv")}
+    if args.model_labels:
+        labels = prepare_labels(args.model_labels, args.reviews)
+        label_codes = sorted(row["psc"] for row in labels)
+        sources["model_labels"] = (args.model_labels, args.model_labels.read_bytes(), "model_labels.csv")
+        if args.reviews:
+            sources["human_decisions"] = (args.reviews, args.reviews.read_bytes(), "human_decisions.csv")
+    else:
+        label_bytes, labels, label_codes = read_codes(args.labels)
+        sources["binary_labels"] = (args.labels, label_bytes, "reviewed_exposure.csv")
+    # The shared preparation function returns integers; CSV inputs contain strings.
+    exposure = [str(row.get("exposed", "")) for row in labels]
+    if codes != label_codes or any(value not in {"0", "1"} for value in exposure):
         raise ValueError("Reviewed labels must cover exactly the sample with exposed=0/1")
-    if {row["exposed"] for row in labels} != {"0", "1"}:
+    if set(exposure) != {"0", "1"}:
         raise ValueError("Both exposure groups are required; suitability labels alone cannot be used")
 
     # Confirm the saved request matches the agency, dates, and complete PSC list.
@@ -100,18 +122,22 @@ def main():
         ("run_regressions.py", ["--panel", panel, "--labels", output / "reviewed_exposure.csv",
                                 "--output-dir", output / "regressions"]),
     ]
+    if args.model_labels:
+        prepare_args = ["--labels", output / "model_labels.csv", "--output", output / "reviewed_exposure.csv"]
+        if args.reviews:
+            prepare_args += ["--reviews", output / "human_decisions.csv"]
+        steps.insert(0, ("prepare_exposure.py", prepare_args))
     manifest = {
         "status": "started", "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "pscs": codes, "fiscal_years": years, "agency": args.agency,
         "supplier_definition": "recipient_uei", "raw_dir": str(raw),
-        "sample_source": str(args.sample.resolve()), "labels_source": str(args.labels.resolve()),
-        "sample_sha256": hashlib.sha256(sample_bytes).hexdigest(),
-        "labels_sha256": hashlib.sha256(label_bytes).hexdigest(),
+        "inputs": {name: {"path": str(path.resolve()), "sha256": hashlib.sha256(content).hexdigest()}
+                   for name, (path, content, snapshot) in sources.items()},
         "python": sys.version, "completed_steps": [],
     }
     output.mkdir(parents=True, exist_ok=False)
-    (output / "sample.csv").write_bytes(sample_bytes)
-    (output / "reviewed_exposure.csv").write_bytes(label_bytes)
+    for path, content, snapshot in sources.values():
+        (output / snapshot).write_bytes(content)
     try:
         for number, (script, arguments) in enumerate(steps, 1):
             manifest["current_step"] = script

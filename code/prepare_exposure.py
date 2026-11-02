@@ -42,16 +42,10 @@ def read_labels(path, allowed):
     return labels
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Apply human decisions and export binary exposure")
-    parser.add_argument("--labels", type=Path, required=True, help="Saved three-category model labels")
-    parser.add_argument("--reviews", type=Path, help="Separate human decisions; never edit model labels")
-    parser.add_argument("--output", type=Path, required=True, help="New CSV for the analysis runner")
-    args = parser.parse_args()
-    if args.output.exists():
-        parser.error("Output exists; choose a new --output to preserve previous decisions")
-    model = read_labels(args.labels, {*BINARY, "Needs review"})
-    reviews = read_labels(args.reviews, BINARY) if args.reviews else {}
+def prepare_labels(model_path, review_path=None):
+    """Validate recorded decisions and return binary rows without writing files."""
+    model = read_labels(model_path, {*BINARY, "Needs review"})
+    reviews = read_labels(review_path, BINARY) if review_path else {}
     if not model:
         raise ValueError("Model label file has no PSCs")
     unknown = sorted(reviews.keys() - model.keys())
@@ -70,12 +64,25 @@ def main():
                      "model_suitability": original["suitability"], "final_suitability": final,
                      "model_justification": original["justification"],
                      "review_justification": review["justification"] if review else ""})
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Apply human decisions and export binary exposure")
+    parser.add_argument("--labels", type=Path, required=True, help="Saved three-category model labels")
+    parser.add_argument("--reviews", type=Path, help="Separate human decisions; never edit model labels")
+    parser.add_argument("--output", type=Path, required=True, help="New CSV for the analysis runner")
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error("Output exists; choose a new --output to preserve previous decisions")
+    rows = prepare_labels(args.labels, args.reviews)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8", newline="") as target:
         writer = csv.DictWriter(target, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    print(f"Wrote {len(rows)} binary labels; {len(reviews)} recorded human decisions -> {args.output}")
+    reviewed = sum(bool(row["review_justification"]) for row in rows)
+    print(f"Wrote {len(rows)} binary labels; {reviewed} recorded human decisions -> {args.output}")
     print("Model labels and human decision files unchanged.")
 
 

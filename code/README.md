@@ -5,8 +5,9 @@ DoD. Scripts also accept separate paths for expanded samples. Procurement
 processing uses the standard library; EDSL, NumPy, pandas, and statsmodels
 versions are recorded in `requirements.txt`. Use Python 3.12 in `.venv`.
 
-Commands below require separate execution approval. The expanded workflow and
-revised two-question classifier have not been execution-verified.
+Commands below require separate execution approval. The expanded analysis
+workflow remains execution-unverified. The revised two-question classifier
+has completed the 38-PSC Group 13/14 classification run.
 
 ## Scripts
 
@@ -26,7 +27,7 @@ revised two-question classifier have not been execution-verified.
 | `classify_exposure.py` | Preview or explicitly run the three-category EDSL suitability survey; supports `--input`, `--prompt`, and `--runs-dir`. |
 | `prepare_exposure.py` | Apply separately recorded human decisions and export binary exposure while preserving model labels. |
 | `run_regressions.py` | Estimate both annual outcome models with PSC/FY effects, FY2021 reference, PSC-clustered inference, and a joint pre-period test. |
-| `run_analysis.py` | Read one sample CSV and reviewed labels; run tests, cleaning, validation, outcomes, and regressions from saved downloads. |
+| `run_analysis.py` | Prepare exposure from recorded decisions, or read existing binary labels; run tests, cleaning, validation, outcomes, and regressions from saved downloads. |
 | `build_parent_candidates.py` | Generate exploratory OR-link candidates from full saved downloads; does not merge suppliers. |
 | `group_parent_review.py` | Group the existing parent-review rows into candidate groups; does not establish historical ownership or change outcomes. |
 
@@ -109,11 +110,10 @@ Never edit model outputs. All Needs-review cases require resolution; decisions
 may also override high/low model labels. Random-sample human validation and
 agreement measurement remain a separate exercise, not implemented by this step.
 
-```bash
-.venv/bin/python code/prepare_exposure.py --labels PATH_TO_RUN/labels.csv --reviews PATH_TO_HUMAN_DECISIONS.csv --output data/derived/reviewed_exposure.csv
-```
-
-Replace the placeholder paths. Omit `--reviews` only if no cases need resolution.
+The analysis runner can apply these recorded decisions automatically with
+`--model-labels` and `--reviews`; no separate preparation command is required.
+`prepare_exposure.py` remains available for standalone export with `--labels`,
+optional `--reviews`, and `--output`. Omit reviews only if no cases need resolution.
 High maps to 1, low to 0. Output keeps model/final suitability and both
 justifications. Unreviewed model high/low labels are not independently validated.
 The script refuses unresolved cases and existing outputs; it never drops PSCs.
@@ -130,16 +130,22 @@ Retain both `download.zip` and `request.json` for every year.
 ### 4. Generate results
 
 ```bash
-.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --labels data/derived/reviewed_exposure.csv --output-dir output/groups_13_14
+.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/groups_13_14
 ```
 
-The runner checks unique PSCs, exact binary-label coverage, both exposure groups,
-and saved download requests before generating files. It passes consistent PSCs,
+Replace `PATH_TO_RUN` with the selected saved classification run directory.
+Alternatively, use `--labels` with an already-prepared binary CSV instead of
+`--model-labels`/`--reviews`. The runner checks unique PSCs, recorded decisions,
+exact label coverage, both exposure groups, and saved download requests before
+generating files. In model-label mode its first stage creates binary exposure
+from snapshots of the model labels and human decisions, preserving both sources.
+Unresolved Needs-review cases stop the run. It passes consistent PSCs,
 years, agency, and paths to each stage. Defaults are FY2017–2025 and awarding
 DoD; `--fy`, `--agency`, and `--raw-dir` are configurable. Years must be consecutive
 and include FY2017–2022 to support the fixed baseline and regression specification.
 
 The new output directory contains the four outcome CSVs, sample/label snapshots,
+the human-decision snapshot when supplied, `reviewed_exposure.csv`,
 `run_manifest.json`, and `regressions/coefficients.csv` plus `summary.json`.
 The manifest records completion or the failed step. Partial runs remain saved;
 inspect them and select a new output directory before rerunning.
