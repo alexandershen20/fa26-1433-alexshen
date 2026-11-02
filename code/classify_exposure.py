@@ -9,7 +9,9 @@ Default: validate local inputs and preview the workload; no network, file writes
 EDSL import, or credential access. --estimate uses Expected Parrot's pricing
 service but makes no model calls. --run uses Expected Parrot's hosted execution
 and can spend Expected Parrot credits; no separate OpenAI API key is required.
-No procurement outcomes are read. Labels are candidates pending human review.
+No procurement outcomes are read. Each PSC receives a suitability question and
+a justification question. Labels are candidates pending human review; this
+script does not map suitability to binary regression exposure.
 
 Completed matching runs are reused without network access. New runs preserve
 inputs, prompts, hashes, settings, timestamps, EDSL results, and response cache
@@ -38,15 +40,21 @@ MODEL = "gpt-5.6-sol"
 SERVICE = "openai"
 # Starting cost/quality settings; review before authorizing model calls.
 PARAMETERS = {"reasoning_effort": "low", "max_tokens": 2048, "temperature": 1}
-FIELDS = ["psc", "exposed", "justification"]
-QUESTION = "classification"
+FIELDS = ["psc", "suitability", "justification"]
+OPTIONS = ["High suitability", "Low suitability", "Needs review"]
 TEMPLATE = (
     "\n\n## PSC to classify\n"
     "PSC code: {{ scenario.psc }}\n"
     "Title: {{ scenario.title }}\n"
     "Definition: {{ scenario.definition }}\n"
 )
-ANSWERING = "Return only the JSON object specified above, without additional commentary."
+SUITABILITY_TASK = "\n\nFor this question only, select the suitability label. Justification is requested separately."
+JUSTIFICATION_TASK = (
+    "\n\nSelected suitability: {{ suitability.answer }}\n"
+    "For this question only, briefly justify that classification using the rubric. "
+    "For Needs review, explain what prevents a clear classification."
+)
+JUSTIFICATION_INSTRUCTIONS = "Return only the brief justification as plain text."
 
 
 def digest(content):
@@ -80,9 +88,13 @@ def read_inputs():
         "model": MODEL, "service": SERVICE, "parameters": PARAMETERS,
         "iterations": 1, "edsl_version": version("edsl"),
         "input_sha256": digest(input_bytes), "prompt_sha256": digest(prompt_bytes),
-        "question_template": TEMPLATE, "answering_instructions": ANSWERING,
-        "question_type": "dict", "answer_keys": FIELDS,
-        "value_types": ["str", "int", "str"], "include_comment": False,
+        "question_template": TEMPLATE, "output_fields": FIELDS,
+        "questions": [
+            {"name": "suitability", "type": "multiple_choice", "options": OPTIONS,
+             "task": SUITABILITY_TASK, "include_comment": False, "use_code": False},
+            {"name": "justification", "type": "free_text", "task": JUSTIFICATION_TASK,
+             "answering_instructions": JUSTIFICATION_INSTRUCTIONS},
+        ],
         "use_api_proxy": False, "offload_execution": True,
         "remote_inference_results_visibility": "private",
         "disable_remote_cache": True, "skip_retry": True,
@@ -97,12 +109,12 @@ def validate_labels(labels, codes):
     seen = set()
     for label in labels:
         if not isinstance(label, dict) or set(label) != set(FIELDS):
-            raise ValueError("Response must contain exactly psc, exposed, justification")
+            raise ValueError("Response must contain exactly psc, suitability, justification")
         code = label["psc"]
         if not isinstance(code, str) or code not in codes or code in seen:
             raise ValueError("Response has unexpected or duplicate PSC")
-        if type(label["exposed"]) is not int or label["exposed"] not in (0, 1):
-            raise ValueError(f"PSC {code}: exposed must be integer 0 or 1")
+        if label["suitability"] not in OPTIONS:
+            raise ValueError(f"PSC {code}: suitability must be one of the three permitted labels")
         if not isinstance(label["justification"], str) or not label["justification"].strip():
             raise ValueError(f"PSC {code}: justification must be nonempty text")
         seen.add(code)
@@ -123,16 +135,18 @@ def build_job(rows, prompt):
     key = dotenv_values(ROOT / ".env").get("EXPECTED_PARROT_API_KEY")
     if not key or not key.strip():
         raise ValueError("Expected Parrot key is missing from .env")
-    from edsl import Cache, Coop, Model, QuestionDict, Scenario, ScenarioList
+    from edsl import Cache, Coop, Model, QuestionMultipleChoice, QuestionFreeText, Scenario, ScenarioList, Survey
     Coop._class_api_key = key
-    question = QuestionDict(
-        question_name=QUESTION, question_text=prompt + TEMPLATE,
-        answer_keys=FIELDS, value_types=["str", "int", "str"],
-        include_comment=False, permissive=False,
-        answering_instructions=ANSWERING,
+    suitability = QuestionMultipleChoice(
+        question_name="suitability", question_text=prompt + TEMPLATE + SUITABILITY_TASK,
+        question_options=OPTIONS, include_comment=False, use_code=False,
+    )
+    justification = QuestionFreeText(
+        question_name="justification", question_text=prompt + TEMPLATE + JUSTIFICATION_TASK,
+        answering_instructions=JUSTIFICATION_INSTRUCTIONS,
     )
     model = Model(MODEL, service_name=SERVICE, **PARAMETERS)
-    job = question.by(ScenarioList([Scenario(row) for row in rows])).by(model)
+    job = Survey([suitability, justification]).by(ScenarioList([Scenario(row) for row in rows])).by(model)
     return job, Cache(), key
 
 
@@ -146,7 +160,7 @@ def main():
     codes = {row["psc"] for row in rows}
     print(f"Model: {MODEL}; service: {SERVICE}; EDSL: {settings['edsl_version']}")
     print(f"Settings: {json.dumps(PARAMETERS, sort_keys=True)}")
-    print(f"Workload: {len(rows)} PSCs, one classification per PSC (excluding service-level retries).")
+    print(f"Workload: {len(rows)} PSCs, two questions each ({2 * len(rows)} model responses, excluding retries).")
     print(f"PSCs: {', '.join(sorted(codes))}")
     print(f"Saved-run directory: {directory}")
     if not args.run and not args.estimate:
@@ -160,12 +174,8 @@ def main():
         with (directory / "labels.csv").open(encoding="utf-8", newline="") as source:
             reader = csv.DictReader(source)
             if reader.fieldnames != FIELDS:
-                raise ValueError("Saved label columns must be exactly psc,exposed,justification")
+                raise ValueError("Saved label columns must be exactly psc,suitability,justification")
             labels = list(reader)
-        for label in labels:
-            if label.get("exposed") not in {"0", "1"}:
-                raise ValueError("Saved exposure must be 0 or 1")
-            label["exposed"] = int(label["exposed"])
         validate_labels(labels, codes)
         print(f"Reused {len(labels)} saved classifications; no API calls.")
         print(f"Candidate labels: {directory / 'labels.csv'}")
@@ -199,10 +209,9 @@ def main():
                 cache = results.cache
                 labels = []
                 for result in results:
-                    label = result["answer"][QUESTION]
-                    if not isinstance(label, dict) or label.get("psc") != result["scenario"]["psc"]:
-                        raise ValueError("Response PSC does not match its input scenario")
-                    labels.append(label)
+                    labels.append({"psc": result["scenario"]["psc"],
+                                   "suitability": result["answer"]["suitability"],
+                                   "justification": result["answer"]["justification"]})
                 validate_labels(labels, codes)
                 labels.sort(key=lambda label: label["psc"])
                 with (directory / "labels.csv").open("w", encoding="utf-8", newline="") as target:
