@@ -12,9 +12,9 @@ filters. Fiscal years run from October 1 through September 30, based on
 `action_date`.
 
 Suppliers are identified by **recipient UEI**, keeping different UEIs separate
-even when names or CAGE codes match. Corporate-parent consolidation is deferred,
-so the outcomes measure recipient-entity concentration, not corporate-group
-concentration.
+even when names or CAGE codes match. Exploratory parent-matching reports are
+not applied to the outcomes, which measure recipient-entity concentration,
+not corporate-group concentration.
 
 The outcome panel contains:
 
@@ -32,15 +32,21 @@ ties stop the leader calculation.
 
 The pilot workflow has successfully rebuilt a 27-row PSC-by-fiscal-year outcome
 panel. Cleaning totals reconcile to positive raw obligations, and the HHI and
-baseline-leader tests pass. Exposure classification, comparison categories,
-regression estimation, and sample expansion remain unfinished. The three-PSC
-pilot tests the workflow; it does not support substantive clustered inference.
+baseline-leader tests passed before the expanded-path changes. An earlier binary
+classification pilot also completed. The revised three-category EDSL classifier,
+label preparation, expanded runner, and regression estimator are written but
+not execution-verified. Groups 13 and 14 are a proposed expansion, not an
+approved causal comparison design. The three-PSC pilot does not support
+substantive clustered inference.
 
 ## Reproducing the project
 
-The scripts use Python's standard library only and have been run using Python
-3.12 in the project's `.venv`. Run the following commands from the repository
-root with that environment available.
+Use Python 3.12 in the project's `.venv`. Procurement processing uses the
+standard library; classification requires EDSL and regression requires NumPy,
+pandas, and statsmodels. Direct dependency versions are in `requirements.txt`.
+Commands below are documentation, not authorization to install, download, or
+execute. Obtain separate approval under the project's working preferences.
+Run commands from the repository root.
 
 First, obtain the raw pilot downloads (requires internet access):
 
@@ -60,6 +66,25 @@ replaces four CSVs in `data/derived/`, ending with `outcome_panel.csv`. It does
 not download data or run regressions. Raw and derived data are ignored by Git.
 The downloader reuses completed ZIPs; a new download reflects the source data
 available at retrieval and may differ from an earlier download.
+
+## Expanded analysis
+
+Prepare a sample CSV (`psc,title,definition`), saved downloads for that exact
+sample, and a reviewed binary exposure CSV. Then one command rebuilds the
+outcomes and regression results in a new directory:
+
+```bash
+.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --labels data/derived/reviewed_exposure.csv --output-dir output/groups_13_14
+```
+
+These example input files must be prepared first. The runner defaults to
+FY2017–2025 and awarding-agency DoD. It performs no downloads or model calls,
+does not apply parent consolidation, and never overwrites an existing run
+directory. It requires both exposure groups and stops on missing or undefined
+outcomes; it does not select comparisons or resolve research decisions.
+
+See [code/README.md](code/README.md) for preparation steps, manual-review format,
+script options, and output files. No expanded analysis results have been produced.
 
 ## Repository structure
 

@@ -9,8 +9,10 @@ each input has unique PSC/FY keys and that both inputs cover the same keys.
 Preserves existing outcome values, including blanks for undefined measures.
 No exposure labels, network requests, or changes to input files.
 Requires only Python's standard library.
+Use --concentration, --leaders, and --output for separate sample files.
 """
 
+import argparse
 import csv
 from pathlib import Path
 import sys
@@ -43,16 +45,24 @@ def read_outcomes(path, fields):
 
 
 def main():
-    concentration = read_outcomes(DATA_DIR / "psc_fy_concentration.csv", CONCENTRATION_FIELDS)
-    leaders = read_outcomes(DATA_DIR / "baseline_leader_share.csv", LEADER_FIELDS)
+    parser = argparse.ArgumentParser(description="Join concentration and baseline-leader outcomes")
+    parser.add_argument("--concentration", type=Path, default=DATA_DIR / "psc_fy_concentration.csv")
+    parser.add_argument("--leaders", type=Path, default=DATA_DIR / "baseline_leader_share.csv")
+    parser.add_argument("--output", type=Path, default=DATA_DIR / "outcome_panel.csv")
+    args = parser.parse_args()
+    if args.output.resolve() in {args.concentration.resolve(), args.leaders.resolve()}:
+        parser.error("Output must differ from both input files")
+    concentration = read_outcomes(args.concentration, CONCENTRATION_FIELDS)
+    leaders = read_outcomes(args.leaders, LEADER_FIELDS)
     if concentration.keys() != leaders.keys():
         missing_leaders = sorted(concentration.keys() - leaders.keys())
         missing_concentration = sorted(leaders.keys() - concentration.keys())
         raise ValueError(f"PSC/FY keys differ: missing leader rows {missing_leaders}; "
                          f"missing concentration rows {missing_concentration}")
 
-    output = DATA_DIR / "outcome_panel.csv"
+    output = args.output
     fields = CONCENTRATION_FIELDS + LEADER_FIELDS[2:]
+    output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("w", encoding="utf-8", newline="") as target:
         writer = csv.DictWriter(target, fieldnames=fields)
         writer.writeheader()

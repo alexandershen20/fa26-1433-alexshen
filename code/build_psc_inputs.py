@@ -1,13 +1,15 @@
-"""Extract classifier inputs from the saved official October 2020 PSC workbook.
+"""Extract PSC information by explicit codes, two-character groups, or all codes.
 
-After separate execution approval, run from the repository root:
-    .venv/bin/python code/build_psc_inputs.py
-For a larger sample, supply an explicit list:
-    .venv/bin/python code/build_psc_inputs.py --psc 1305 1310 1315 1320
+After separate execution approval, run from the repository root, for example:
+    .venv/bin/python code/build_psc_inputs.py --psc 1305 1310 --output data/derived/selected_pscs.csv
+    .venv/bin/python code/build_psc_inputs.py --groups 13 14 --output data/derived/groups_13_14.csv
+    .venv/bin/python code/build_psc_inputs.py --all --output data/derived/all_pscs.csv
 
-Reads data/raw/psc_october_2020.xlsx without modifying it. Selects entries
-active on October 30, 2020, and creates/replaces
-data/derived/psc_classification_inputs.csv after validating every requested code.
+--source selects a saved workbook with the same October 2020 sheet and columns;
+the default is data/raw/psc_october_2020.xlsx. Selection uses entries active on
+October 30, 2020. Group headings are excluded; four-character codes are retained.
+--output selects the CSV destination; existing files are never overwritten.
+The default destination is data/derived/psc_classification_inputs.csv.
 Definition combines the full description, inclusions, exclusions, and notes.
 No downloads, model calls, procurement outcomes, or exposure assignments.
 Uses only Python's standard library; the XLSX reader targets this source layout.
@@ -93,19 +95,11 @@ def excel_date(value):
     return date(1899, 12, 30) + timedelta(days=int(serial))
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Build PSC classifier inputs from the saved catalog")
-    parser.add_argument("--psc", nargs="+", default=["1305", "1310", "1315"])
-    args = parser.parse_args()
-    codes = [code.upper() for code in args.psc]
-    if any(re.fullmatch(r"[A-Z0-9]{4}", code) is None for code in codes):
-        parser.error("Each PSC must contain exactly four letters/digits")
-    if len(codes) != len(set(codes)):
-        parser.error("Requested PSC codes must be unique")
-
+def select_rows(rows, codes=None, groups=None):
+    """Select active four-character entries; None/None selects the whole catalog."""
     selected = {}
     header_found = False
-    for row_number, values in read_rows(INPUT_PATH):
+    for row_number, values in rows:
         if not header_found:
             if values[0] == HEADERS[0]:
                 if values != HEADERS:
@@ -113,15 +107,21 @@ def main():
                 header_found = True
             continue
         code, title, start, end, description, includes, excludes, notes = values
-        if code not in codes:
+        if not re.fullmatch(r"[A-Z0-9]{4}", code):
+            continue
+        if codes is not None and code not in codes:
+            continue
+        if groups is not None and code[:2] not in groups:
+            continue
+        end_date = excel_date(end) if end else None
+        if end_date is not None and end_date < AS_OF:
             continue
         if not start:
             raise ValueError(f"Row {row_number}: missing start date for {code}")
         start_date = excel_date(start)
-        end_date = excel_date(end) if end else None
         if end_date is not None and end_date < start_date:
             raise ValueError(f"Row {row_number}: end date precedes start date for {code}")
-        if start_date > AS_OF or (end_date is not None and end_date < AS_OF):
+        if start_date > AS_OF:
             continue
         if code in selected:
             raise ValueError(f"Multiple entries active on {AS_OF} for PSC {code}")
@@ -135,18 +135,47 @@ def main():
 
     if not header_found:
         raise ValueError("PSC column header not found")
-    missing = sorted(set(codes) - selected.keys())
+    found = set(selected) if codes is not None else {code[:2] for code in selected}
+    missing = sorted(set(codes or groups or []) - found)
     if missing:
-        raise ValueError(f"No entry active on {AS_OF} for requested PSCs: {', '.join(missing)}")
+        raise ValueError(f"No entry active on {AS_OF} for requested codes/groups: {', '.join(missing)}")
+    if not selected:
+        raise ValueError(f"No matching four-character PSCs active on {AS_OF}")
+    return [selected[code] for code in sorted(selected)]
 
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with OUTPUT_PATH.open("w", encoding="utf-8", newline="") as target:
+
+def write_csv(path, rows):
+    """Write validated records without replacing an existing file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8", newline="") as target:
         writer = csv.DictWriter(target, fieldnames=["psc", "title", "definition"])
         writer.writeheader()
-        writer.writerows(selected[code] for code in sorted(codes))
+        writer.writerows(rows)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Extract PSC information from a saved catalog")
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--psc", nargs="+", help="Explicit four-character PSC codes")
+    selection.add_argument("--groups", nargs="+", help="Two-character PSC group prefixes")
+    selection.add_argument("--all", action="store_true", help="All active four-character PSCs")
+    parser.add_argument("--source", type=Path, default=INPUT_PATH)
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
+    args = parser.parse_args()
+    for values, length in [(args.psc, 4), (args.groups, 2)]:
+        if values is not None:
+            values[:] = [value.upper() for value in values]
+            if len(values) != len(set(values)) or any(
+                re.fullmatch(rf"[A-Z0-9]{{{length}}}", value) is None for value in values
+            ):
+                parser.error(f"Selections must be unique {length}-character letter/digit codes")
+    if args.output.exists():
+        parser.error("Output already exists; choose a new --output to preserve it")
+    rows = select_rows(read_rows(args.source), args.psc, args.groups)
+    write_csv(args.output, rows)
     print(f"Selected exactly one entry per PSC active on {AS_OF}.")
-    print(f"Source SHA-256: {hashlib.sha256(INPUT_PATH.read_bytes()).hexdigest()}")
-    print(f"Wrote {len(selected)} classifier input rows -> {OUTPUT_PATH}")
+    print(f"Source: {args.source}; SHA-256: {hashlib.sha256(args.source.read_bytes()).hexdigest()}")
+    print(f"Wrote {len(rows)} classifier input rows -> {args.output}")
 
 
 if __name__ == "__main__":

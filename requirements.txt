@@ -1,0 +1,9 @@
+# Exposure-classification dependency, installed with Python 3.12.
+# Existing procurement-processing scripts use only the standard library.
+# Direct dependencies are pinned; transitive dependencies are resolved by pip.
+edsl==1.0.9
+
+# Regression dependencies, installed with Python 3.12.
+numpy==2.5.4
+pandas==3.1.0
+statsmodels==0.15.0

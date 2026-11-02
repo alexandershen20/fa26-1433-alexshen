@@ -8,12 +8,14 @@ Reuses only the cleaner's ZIP reader and paths, independently sums positive raw
 obligations by PSC/FY, and compares using Decimal (no rounding tolerance).
 Makes no network requests and writes no files. Does not repeat the full raw
 data audit or verify how dollars are allocated among recipients within a PSC/FY.
+Use --raw-dir and --input to validate another sample's files.
 """
 
 import argparse
 import csv
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 import re
 import sys
 import zipfile
@@ -35,6 +37,8 @@ def main():
     parser.add_argument("--fy", type=int, nargs="+", required=True)
     parser.add_argument("--psc", nargs="+", required=True)
     parser.add_argument("--agency", choices=["awarding", "funding"], required=True)
+    parser.add_argument("--raw-dir", type=Path, default=RAW_DIR)
+    parser.add_argument("--input", type=Path, default=OUTPUT_PATH)
     args = parser.parse_args()
     years = sorted(set(args.fy))
     codes = sorted(set(code.upper() for code in args.psc))
@@ -46,7 +50,7 @@ def main():
     raw_totals = {(psc, year): Decimal(0) for psc in codes for year in years}
     clean_totals = raw_totals.copy()
     keys = set()
-    with OUTPUT_PATH.open(encoding="utf-8", newline="") as source:
+    with args.input.open(encoding="utf-8", newline="") as source:
         reader = csv.DictReader(source)
         required = {"recipient_uei", "psc", "fiscal_year", "positive_obligations"}
         if required - set(reader.fieldnames or []):
@@ -65,7 +69,7 @@ def main():
             clean_totals[group] += dollars
 
     for year in years:
-        path = RAW_DIR / f"fy{year}_{args.agency}_{'-'.join(codes)}" / "download.zip"
+        path = args.raw_dir / f"fy{year}_{args.agency}_{'-'.join(codes)}" / "download.zip"
         for row in prime_rows(path):
             date = datetime.strptime(row["action_date"], "%Y-%m-%d").date()
             group = (row["product_or_service_code"].strip(), date.year + (date.month >= 10))

@@ -50,5 +50,18 @@ and merge. It replaces all four CSVs and stops on failure. Raw files are unchang
 The successfully rebuilt pilot contains 615 recipient/PSC/year rows and 27
 PSC/year outcome rows.
 
-Exposure labels and regression results are not included; those stages remain
-unfinished.
+## Classification and expansion
+
+`build_psc_inputs.py` writes selected PSCs as `psc,title,definition`; use a new
+`--output` to preserve the pilot inputs. `classify_exposure.py --input ...` reads
+that file and saves versioned runs under `exposure_runs/` unless `--runs-dir`
+is supplied. Its three-category labels require separate human decisions for
+Needs-review cases before `prepare_exposure.py` can export binary exposure.
+
+`run_analysis.py` takes the selected sample and binary labels explicitly and
+writes its four outcome files to a new `--output-dir`, not these pilot defaults.
+Regression outputs are in that directory's `regressions/` subdirectory.
+See `code/README.md` for the full preparation and analysis sequence.
+
+The expanded runner, revised classifier, and regression estimator remain
+execution-unverified. No expanded outcome panel or regression results exist yet.

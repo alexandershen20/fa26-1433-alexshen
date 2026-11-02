@@ -5,6 +5,10 @@ Obtain separate execution approval before running any of these commands:
     .venv/bin/python code/classify_exposure.py --estimate
     .venv/bin/python code/classify_exposure.py --run
 
+Use --input for a selected PSC CSV, --prompt for the shared instructions, and
+--runs-dir for a separate saved-run root. These options do not authorize calls;
+--run is still required for classification. Defaults preserve the pilot paths.
+
 Default: validate local inputs and preview the workload; no network, file writes,
 EDSL import, or credential access. --estimate uses Expected Parrot's pricing
 service but makes no model calls. --run uses Expected Parrot's hosted execution
@@ -65,8 +69,8 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def read_inputs():
-    input_bytes, prompt_bytes = INPUT.read_bytes(), PROMPT.read_bytes()
+def read_inputs(input_path=INPUT, prompt_path=PROMPT, runs_dir=RUNS):
+    input_bytes, prompt_bytes = input_path.read_bytes(), prompt_path.read_bytes()
     prompt = prompt_bytes.decode("utf-8").strip()
     if not prompt:
         raise ValueError("Classification prompt is empty")
@@ -102,7 +106,9 @@ def read_inputs():
     run_id = digest(json.dumps(settings, sort_keys=True).encode("utf-8"))
     # Record code provenance without making comment-only edits invalidate reuse.
     settings["script_sha256"] = digest(Path(__file__).read_bytes())
-    return rows, prompt, input_bytes, prompt_bytes, settings, RUNS / run_id
+    settings["input_source"] = str(input_path.resolve())
+    settings["prompt_source"] = str(prompt_path.resolve())
+    return rows, prompt, input_bytes, prompt_bytes, settings, runs_dir / run_id
 
 
 def validate_labels(labels, codes):
@@ -155,8 +161,12 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--estimate", action="store_true", help="Request cost estimate; no model calls")
     mode.add_argument("--run", action="store_true", help="Explicitly authorize a potentially paid run")
+    parser.add_argument("--input", type=Path, default=INPUT, help="PSC code/title/definition CSV")
+    parser.add_argument("--prompt", type=Path, default=PROMPT, help="Shared classification prompt")
+    parser.add_argument("--runs-dir", type=Path, default=RUNS, help="Root for versioned classification runs")
     args = parser.parse_args()
-    rows, prompt, input_bytes, prompt_bytes, settings, directory = read_inputs()
+    rows, prompt, input_bytes, prompt_bytes, settings, directory = read_inputs(
+        args.input, args.prompt, args.runs_dir)
     codes = {row["psc"] for row in rows}
     print(f"Model: {MODEL}; service: {SERVICE}; EDSL: {settings['edsl_version']}")
     print(f"Settings: {json.dumps(PARAMETERS, sort_keys=True)}")

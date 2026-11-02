@@ -12,6 +12,7 @@ After validating all inputs, creates or replaces
 data/derived/recipient_psc_fy.csv with the selected sample. This is an input to
 recipient-entity concentration measures; the script does not calculate HHI.
 Requires only Python's standard library.
+Use --raw-dir and --output to select separate sample locations; defaults above remain unchanged.
 """
 
 import argparse
@@ -56,6 +57,8 @@ def main():
     parser.add_argument("--fy", type=int, nargs="+", required=True)
     parser.add_argument("--psc", nargs="+", required=True)
     parser.add_argument("--agency", choices=["awarding", "funding"], required=True)
+    parser.add_argument("--raw-dir", type=Path, default=RAW_DIR)
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
     args = parser.parse_args()
     if any(not 2001 <= year <= 9999 for year in args.fy):
         parser.error("Each fiscal year must be between 2001 and 9999")
@@ -67,7 +70,7 @@ def main():
     seen_keys = set()
     count = zero_count = negative_count = 0
     for year in sorted(set(args.fy)):
-        path = RAW_DIR / f"fy{year}_{args.agency}_{'-'.join(codes)}" / "download.zip"
+        path = args.raw_dir / f"fy{year}_{args.agency}_{'-'.join(codes)}" / "download.zip"
         for row_number, row in enumerate(prime_rows(path), start=1):
             context = f"FY{year}, prime row {row_number}"
             count += 1
@@ -106,8 +109,8 @@ def main():
 
     # Validate the whole sample before opening the output, preserving earlier
     # output if an input file or transaction fails a check.
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with OUTPUT_PATH.open("w", encoding="utf-8", newline="") as target:
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("w", encoding="utf-8", newline="") as target:
         writer = csv.writer(target)
         writer.writerow(["recipient_uei", "psc", "fiscal_year", "positive_obligations"])
         for identifiers, amount in sorted(totals.items()):
@@ -116,7 +119,7 @@ def main():
     print(f"Cleaned PSCs {', '.join(codes)}; {args.agency} DoD; recipient UEIs kept separate.")
     print(f"Prime transactions read: {count:,}")
     print(f"Excluded from positive sums: {zero_count:,} zero; {negative_count:,} negative transactions.")
-    print(f"Aggregate rows written: {len(totals):,} -> {OUTPUT_PATH}")
+    print(f"Aggregate rows written: {len(totals):,} -> {args.output}")
     print("Raw ZIPs unchanged. Output includes only groups with positive obligations.")
 
 

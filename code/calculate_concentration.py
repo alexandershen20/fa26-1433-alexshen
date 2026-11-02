@@ -12,6 +12,7 @@ Groups with no positive obligations have total/count zero and blank HHI.
 Run validate_cleaning.py for the same sample first: absent cleaned groups must
 represent zero positive obligations, rather than incomplete cleaning.
 No network requests or changes to the input file. Standard library only.
+Use --input and --output for separate sample files.
 """
 
 import argparse
@@ -40,7 +41,11 @@ def main():
     parser = argparse.ArgumentParser(description="Calculate recipient HHI, supplier counts, and obligations")
     parser.add_argument("--fy", type=int, nargs="+", required=True)
     parser.add_argument("--psc", nargs="+", required=True)
+    parser.add_argument("--input", type=Path, default=INPUT_PATH)
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH)
     args = parser.parse_args()
+    if args.input.resolve() == args.output.resolve():
+        parser.error("Input and output must be different files")
     years = sorted(set(args.fy))
     codes = sorted(set(code.upper() for code in args.psc))
     if any(not 2001 <= year <= 9999 for year in years):
@@ -50,7 +55,7 @@ def main():
 
     groups = {(psc, year): [] for psc in codes for year in years}
     seen = set()
-    with INPUT_PATH.open(encoding="utf-8", newline="") as source:
+    with args.input.open(encoding="utf-8", newline="") as source:
         reader = csv.DictReader(source)
         required = {"recipient_uei", "psc", "fiscal_year", "positive_obligations"}
         if required - set(reader.fieldnames or []):
@@ -82,11 +87,12 @@ def main():
             undefined += 1
         results.append([psc, year, hhi_text, len(amounts), format(total, "f")])
 
-    with OUTPUT_PATH.open("w", encoding="utf-8", newline="") as target:
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("w", encoding="utf-8", newline="") as target:
         writer = csv.writer(target)
         writer.writerow(["psc", "fiscal_year", "recipient_hhi", "supplier_count", "positive_obligations"])
         writer.writerows(results)
-    print(f"Wrote {len(results)} PSC/FY rows -> {OUTPUT_PATH}")
+    print(f"Wrote {len(results)} PSC/FY rows -> {args.output}")
     print(f"Recipient HHI uses fractional shares; {undefined} groups have undefined HHI.")
 
 

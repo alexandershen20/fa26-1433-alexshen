@@ -9,6 +9,7 @@ the script stops; repeat the same command to reuse completed work and resume.
 
 Requires only Python's standard library. Saves the unchanged ZIP and a small
 request/job record in data/raw/usaspending/. Repeat the command to resume.
+Use --raw-dir to select another raw-data root.
 The ZIP may include subawards; those are not prime-contract transactions.
 
 API documentation checked 2026-10-23:
@@ -57,6 +58,7 @@ def main():
     parser.add_argument("--fy", type=int, nargs="+", required=True, help="Fiscal years, e.g. 2020 2021 2022")
     parser.add_argument("--psc", nargs="+", required=True, help="Four-character PSC codes")
     parser.add_argument("--agency", choices=["awarding", "funding"], required=True)
+    parser.add_argument("--raw-dir", type=Path, default=RAW_DIR)
     args = parser.parse_args()
     if any(not 2001 <= year <= 9999 for year in args.fy):
         parser.error("Each fiscal year must be between 2001 and 9999")
@@ -65,10 +67,10 @@ def main():
         parser.error("Each PSC must contain exactly four letters/digits")
 
     for year in sorted(set(args.fy)):
-        download_year(year, codes, args.agency)
+        download_year(year, codes, args.agency, args.raw_dir)
 
 
-def download_year(year, codes, agency):
+def download_year(year, codes, agency, raw_dir=RAW_DIR):
     start, end = f"{year - 1}-10-01", f"{year}-09-30"
     payload = {
         "filters": {
@@ -80,7 +82,7 @@ def download_year(year, codes, agency):
         "file_format": "csv",
     }
     # No amount filter: request positive, zero, and negative obligations.
-    folder = RAW_DIR / f"fy{year}_{agency}_{'-'.join(codes)}"
+    folder = raw_dir / f"fy{year}_{agency}_{'-'.join(codes)}"
     folder.mkdir(parents=True, exist_ok=True)
     archive = folder / "download.zip"
     record_path = folder / "request.json"
