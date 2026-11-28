@@ -201,9 +201,16 @@ separately:
 .venv/bin/python code/plot_results.py --run-dir output/new_analysis_run
 ```
 
-The plotter requires the panel and exposure-label SHA-256 fingerprints to match
-those saved during regression. Changed inputs stop plotting before files are
-written, even when sample dimensions and exposure-group counts are unchanged.
+New runs record every raw ZIP's SHA-256, size, request-record fingerprint, and
+retrieval time when known in `run_manifest.json`. New downloads record retrieval
+times in UTC; historical files without recorded times retain `null`.
+
+The plotter requires the panel, exposure-label, and coefficient CSV SHA-256
+fingerprints to match those saved during regression. Changed files stop plotting
+before figures are written, even when sample dimensions and exposure-group
+counts are unchanged.
+For historical outputs lacking coefficient fingerprints, follow the verified
+archive workflow in the replication guide.
 
 See [code/README.md](code/README.md) for every script, input requirements,
 execution order, regression details, and failure behavior.

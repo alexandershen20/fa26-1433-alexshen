@@ -33,7 +33,8 @@ No script installs dependencies.
 | `group_parent_review.py` | Add candidate groups to the existing parent-review CSV while preserving its rows and columns. |
 | `test_concentration.py` | Test known HHI values, scaling invariance, and an empty group. |
 | `test_baseline_leader.py` | Test pooled leader selection, separate PSCs, fixed leaders, zero/undefined annual shares, and exact ties. |
-| `test_plot_results.py` | Test relocated runs, changed outcomes, swapped labels with unchanged group counts, and missing regression-input fingerprints using synthetic files. |
+| `test_plot_results.py` | Test relocated runs, changed outcomes, swapped labels with unchanged group counts, substituted coefficients with the same keys, and missing fingerprints using synthetic files. |
+| `test_raw_provenance.py` | Test retrieval timestamps, historical unknown dates, reused downloads, ZIP replacement detection, and per-run fingerprints using synthetic ZIPs and mocked network responses. |
 
 ## 1. Prepare a PSC sample
 
@@ -136,6 +137,12 @@ validate transaction coverage. Existing valid ZIPs are reused. Interrupted
 transfers restart into `download.zip.part`, rather than resuming from a byte offset.
 Failures stop the script, and a saved job record is reused on the next attempt.
 
+Newly saved ZIPs get an `archive` entry in `request.json` with `sha256`, `bytes`,
+`retrieved_at_utc`, and `fingerprinted_at_utc`. Reuse preserves a recorded
+retrieval time and rejects bytes that differ from a recorded fingerprint.
+Historical files get a current fingerprint but keep retrieval time `null` when
+it was never recorded. Fingerprint time is not substituted for retrieval time.
+
 The cleaner reads only CSV members whose names contain `PrimeTransactions`;
 it ignores subaward CSVs. Keep combined-PSC downloads separate from overlapping
 single-PSC or alternate-agency extracts. Source data can change between live
@@ -218,6 +225,12 @@ a run manifest. There is no automatic analysis-run resume or cleanup; inspect
 the partial directory and choose a new destination for another attempt.
 See [output/README.md](../output/README.md) for the output inventory.
 
+The manifest's `raw_inputs` list records each actual ZIP's path, SHA-256, byte
+count, retrieval time when recorded, and request-record path/hash. Offline runs
+hash saved ZIPs without modifying them; `--download` runs record the files after
+the downloader completes. Historical retrieval times remain `null`. A ZIP that
+differs from an existing recorded SHA-256 stops processing.
+
 ## Measurement and validation
 
 The cleaner checks missing/duplicate transaction keys across all selected ZIPs,
@@ -279,7 +292,8 @@ human review actually occurred.
 Both models must pass before a new output directory is created. Outputs are
 `coefficients.csv` (annual interactions, SEs, intervals, p-values) and
 `summary.json` (sample/group counts, years, specification, joint tests, input
-hashes, and package versions). The coefficient CSV omits the reference year,
+hashes, package versions, and the coefficient CSV's SHA-256/byte count under
+`outputs.coefficients`). The coefficient CSV omits the reference year,
 fixed-effect estimates, and fitted values. Successful computation and pre-period
 tests do not establish causal identification; imbalanced clusters and baseline
 leader mean reversion remain interpretation limits.
@@ -287,20 +301,23 @@ leader mean reversion remain interpretation limits.
 ## Plot the saved results
 
 ```bash
-.venv/bin/python code/plot_results.py --run-dir output/groups_13_14_20261102_173631
+.venv/bin/python code/plot_results.py --run-dir output/new_analysis_run
 ```
 
 Required files are `regressions/summary.json`, `regressions/coefficients.csv`,
 `analysis_exposure.csv`, and `outcome_panel.csv`. The script checks coefficient
 year coverage, exposure-group counts against the summary, a full PSC/year panel,
 and outcome bounds. It reads those files rather than rerunning regressions;
-before reading the panel and labels, it verifies their exact bytes against the
-SHA-256 fingerprints in `regressions/summary.json`. Changed files or missing
+before parsing the panel, labels, and coefficients, it verifies their exact bytes
+against SHA-256 fingerprints in `regressions/summary.json`. Changed files or missing
 fingerprints stop plotting before creating or overwriting figures. It checks
 fingerprints rather than recorded absolute paths, so a saved run can be moved.
 It does not check the analysis manifest's status: `run_analysis.py --plot` calls
-it before marking the run complete. These checks cover the panel and labels,
-not independent validation of the saved coefficient values.
+it before marking the run complete. Fingerprints identify the saved files;
+they do not independently establish statistical correctness. Historical summaries
+without coefficient hashes require the verified bundle and archived plotter in
+the [replication guide](../replication/groups_13_14_20261102_173631/README.md),
+or a fresh regression run; the current plotter refuses missing fingerprints.
 
 - `event_study_coefficients.png` connects point estimates, adds saved 95%
   confidence intervals, inserts an open zero marker for the FY2021 reference,
@@ -320,6 +337,9 @@ suites. Run them with the plotting dependencies installed:
 ```bash
 .venv/bin/python -B code/test_plot_results.py
 ```
+
+Raw-provenance tests use synthetic ZIPs and mocked network responses, with no
+live downloads. Run `.venv/bin/python -B code/test_raw_provenance.py` separately.
 
 ## Optional identifier audits and parent reports
 

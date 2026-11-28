@@ -147,6 +147,9 @@ def main():
     summary["versions"] = {name: version(name) for name in ["numpy", "pandas", "statsmodels"]}
     args.output_dir.mkdir(parents=True, exist_ok=False)
     coefficients.to_csv(args.output_dir / "coefficients.csv", index=False)
+    coefficient_bytes = (args.output_dir / "coefficients.csv").read_bytes()
+    summary["outputs"] = {"coefficients": {"file": "coefficients.csv", "bytes": len(coefficient_bytes),
+                                           "sha256": hashlib.sha256(coefficient_bytes).hexdigest()}}
     (args.output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(f"Saved two models: {len(panel)} observations each, {summary['psc_clusters']} PSC clusters.")
     print(summary["limitation"])

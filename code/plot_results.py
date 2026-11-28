@@ -1,4 +1,4 @@
-"""Plot saved regressions after verifying their panel and label fingerprints.
+"""Plot saved regressions after verifying panel, label, and coefficient hashes.
 
 Works standalone or as the last stage of run_analysis.py --plot. Uses recorded
 SHA-256 values, not absolute source paths, so a run directory can be relocated.
@@ -111,6 +111,12 @@ def main():
     output = args.output_dir or run / "figures"
 
     summary = json.loads((run / "regressions/summary.json").read_text())
+    coefficient_hash = summary.get("outputs", {}).get("coefficients", {}).get("sha256")
+    if not coefficient_hash:
+        parser.error("Regression summary has no coefficient SHA-256 fingerprint; rerun regression or use the verified historical archive workflow.")
+    coefficient_bytes = (run / "regressions/coefficients.csv").read_bytes()
+    if hashlib.sha256(coefficient_bytes).hexdigest() != coefficient_hash:
+        parser.error("coefficients.csv differs from the saved regression output; restore it or rerun regression before plotting.")
     inputs = {}
     for key, filename in [("panel", "outcome_panel.csv"), ("labels", "analysis_exposure.csv")]:
         expected_hash = summary.get("inputs", {}).get(key, {}).get("sha256")
@@ -123,7 +129,7 @@ def main():
     years = summary["fiscal_years"]
     reference = summary["reference_year"]
     transition = summary["transition_year"]
-    coefficients = pd.read_csv(run / "regressions/coefficients.csv").set_index(["outcome", "fiscal_year"])
+    coefficients = pd.read_csv(io.BytesIO(coefficient_bytes)).set_index(["outcome", "fiscal_year"])
     estimated_years = [year for year in years if year != reference]
     expected = pd.MultiIndex.from_product([OUTCOMES, estimated_years])
     if not coefficients.index.sort_values().equals(expected.sort_values()):

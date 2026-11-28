@@ -37,6 +37,13 @@ files produced before it stopped.
 | `regressions/coefficients.csv` | Each outcome's non-reference-year interaction estimates, standard errors, 95% intervals, and p-values. |
 | `regressions/summary.json` | Sample/group counts, model settings, pre-period joint tests, input hashes, and package versions. |
 
+New run manifests also include `raw_inputs`: one record per fiscal-year ZIP
+with its path, actual SHA-256, byte count, request-record path/hash, and recorded
+retrieval time (or `null` when historically unknown). Existing recorded ZIP
+fingerprints must match. New regression summaries include
+`outputs.coefficients.sha256` and the coefficient CSV's size, binding the saved
+estimates to the summary used for plotting.
+
 Eligibility preserves full-sample inputs and cleaned amounts while selecting
 separate analysis inputs. The runner requires both exposure groups before and
 after selection. Outcomes and regressions use recipient UEIs without
@@ -79,7 +86,7 @@ files. Without the flag, the runner stops after regression.
 Figures can also be regenerated with a separate command:
 
 ```bash
-.venv/bin/python code/plot_results.py --run-dir output/groups_13_14_20261102_173631
+.venv/bin/python code/plot_results.py --run-dir output/new_analysis_run
 ```
 
 | Default path within a run | Plot |
@@ -89,9 +96,12 @@ Figures can also be regenerated with a separate command:
 
 The plotter reads the saved regression summary/coefficients, eligible labels,
 and outcome panel; it does not re-estimate models. Before plotting, it verifies
-the panel and label SHA-256 values against the regression summary, rejecting
+the panel, label, and coefficient CSV SHA-256 values against the regression summary, rejecting
 changed files or missing fingerprints before creating or overwriting PNGs.
 Recorded absolute paths need not match, so a saved run can be relocated.
+Historical summaries without coefficient fingerprints require the verified
+release-bundle workflow and its archived plotter, or a fresh regression run;
+the current plotter refuses missing fingerprints.
 It saves two-panel PNGs at
 240 dpi, overwriting matching files. `--output-dir` selects another destination.
 No paper document, regression table, or ownership crosswalk is generated.

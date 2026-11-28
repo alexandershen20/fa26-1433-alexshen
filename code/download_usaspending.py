@@ -9,6 +9,8 @@ the script stops; repeat the same command to reuse completed work and resume.
 
 Requires only Python's standard library. Saves the unchanged ZIP and a small
 request/job record in data/raw/usaspending/. Repeat the command to resume.
+New ZIPs record SHA-256, size, and UTC retrieval time in request.json. Reuse
+preserves known retrieval times and leaves historical unknown times as null.
 Use --raw-dir to select another raw-data root.
 The ZIP may include subawards; those are not prime-contract transactions.
 
@@ -20,6 +22,8 @@ https://github.com/fedspendingtransparency/usaspending-api/blob/master/usaspendi
 """
 
 import argparse
+from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -31,6 +35,28 @@ import zipfile
 
 BASE_URL = "https://api.usaspending.gov"
 RAW_DIR = Path(__file__).resolve().parents[1] / "data/raw/usaspending"
+
+
+def archive_metadata(path):
+    """Fingerprint the saved ZIP without changing it."""
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return {"sha256": digest.hexdigest(), "bytes": path.stat().st_size}
+
+
+def record_archive(record_path, record, archive, retrieved_at_utc=None):
+    metadata = archive_metadata(archive)
+    saved = record.get("archive", {})
+    if retrieved_at_utc is None and saved.get("sha256") and saved["sha256"] != metadata["sha256"]:
+        raise ValueError(f"{archive}: ZIP differs from its recorded SHA-256")
+    metadata["retrieved_at_utc"] = retrieved_at_utc or saved.get("retrieved_at_utc")
+    metadata["fingerprinted_at_utc"] = datetime.now(timezone.utc).isoformat()
+    record["archive"] = metadata
+    temporary_record = record_path.with_suffix(".json.tmp")
+    temporary_record.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    temporary_record.replace(record_path)
 
 
 def api_json(url, payload=None):
@@ -99,6 +125,7 @@ def download_year(year, codes, agency, raw_dir=RAW_DIR):
 
     if archive.exists():
         check_zip(archive)
+        record_archive(record_path, record, archive)
         print(f"Existing ZIP passed integrity check: {archive}")
         return
 
@@ -126,6 +153,7 @@ def download_year(year, codes, agency, raw_dir=RAW_DIR):
             target.write(block)
     check_zip(temporary)
     temporary.replace(archive)
+    record_archive(record_path, record, archive, datetime.now(timezone.utc).isoformat())
     print(f"Saved ZIP ({archive.stat().st_size:,} bytes): {archive}")
     print("ZIP integrity passed. Transaction dates, PSCs, and source coverage are not yet validated.")
 

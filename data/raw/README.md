@@ -47,6 +47,14 @@ names contain the entire selected code list, not just the group prefixes.
 downloader using the sample CSV's codes, selected years, agency, and raw root.
 
 `request.json` records the request payload and returned job file name/URL.
+New downloader runs also store an `archive` record with the ZIP's SHA-256,
+byte count, UTC fingerprint time, and UTC retrieval time for a newly saved ZIP.
+Reusing a ZIP preserves a recorded retrieval time; for historical ZIPs without
+one, it records `retrieved_at_utc: null` rather than inferring a time from the
+filesystem or download-job name. Reuse rejects a ZIP that differs from its
+previously recorded fingerprint. The expanded runner independently hashes every
+ZIP it uses, including reused and historical files, and saves these records
+under `raw_inputs` in the run manifest without editing the raw files.
 An existing record must match the requested filters. Completed ZIPs are reused
 after checking that a CSV exists and archive integrity passes. A new transfer
 uses `download.zip.part` and is renamed only after checks pass. Interrupted

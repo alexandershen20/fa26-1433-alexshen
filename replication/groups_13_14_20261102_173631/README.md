@@ -16,7 +16,8 @@ or paid service needed to use the saved bundle. The source checkout includes the
 [rebuild verification record](verification.json). GitHub's automatically generated
 source ZIP/tarball does not include the input bundle; download the named asset.
 
-Run these commands from the repository root. They download the release asset,
+First complete [environment setup in the main README](../../README.md#environment-setup).
+Then run these commands from the repository root. They download the release asset,
 verify its whole-file checksum, and extract it under the Git-ignored
 `data/replication/` directory:
 
@@ -24,8 +25,8 @@ verify its whole-file checksum, and extract it under the Git-ignored
 mkdir -p data/replication
 gh release download replication-groups-13-14-20261102 --repo alexandershen20/fa26-1433-alexshen --pattern groups_13_14_20261102_173631-inputs.zip --dir data/replication
 shasum -a 256 -c replication/groups_13_14_20261102_173631/SHA256SUMS
-python3 -m zipfile -e data/replication/groups_13_14_20261102_173631-inputs.zip data/replication
-python3 code/verify_replication_inputs.py --bundle-dir data/replication/groups_13_14_20261102_173631 --manifest replication/groups_13_14_20261102_173631/manifest.json
+.venv/bin/python -m zipfile -e data/replication/groups_13_14_20261102_173631-inputs.zip data/replication
+.venv/bin/python code/verify_replication_inputs.py --bundle-dir data/replication/groups_13_14_20261102_173631 --manifest replication/groups_13_14_20261102_173631/manifest.json
 ```
 
 If the ZIP is already present locally, skip the download and start with `shasum`.
@@ -102,8 +103,12 @@ both figures from these prepared inputs:
 
 This command uses the current source checkout. The historical source snapshot
 inside the input archive does not have `--plot` or the newer plotter fingerprint
-checks. With the current scripts, plotting verifies the panel and labels against
-the regression summary before writing either PNG.
+checks. With the current scripts, plotting verifies the panel, labels, and
+coefficient CSV against the regression summary before writing either PNG.
+Historical regression summaries lack coefficient fingerprints; use the verified
+bundle and archived plotter above for those preserved results, or generate a
+new run with the current runner. Do not add a new fingerprint to an old summary
+merely to accept an unverified coefficient file.
 
 Compare regenerated CSVs to `data/replication/groups_13_14_20261102_173631/reference/`.
 For example:

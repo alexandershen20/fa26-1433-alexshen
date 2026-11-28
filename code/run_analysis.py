@@ -36,6 +36,7 @@ import subprocess
 import sys
 
 from prepare_exposure import prepare_labels
+from download_usaspending import archive_metadata
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,12 +58,15 @@ def read_codes(path):
 
 
 def validate_downloads(raw, years, codes, agency):
-    """Confirm saved requests match the exact sample before cleaning."""
+    """Check request filters and return fingerprints of every actual saved ZIP."""
+    inputs = []
     for year in years:
         folder = raw / f"fy{year}_{agency}_{'-'.join(codes)}"
         if not (folder / "download.zip").is_file():
             raise ValueError(f"Missing saved download: {folder / 'download.zip'}; use --download to obtain it")
-        request = json.loads((folder / "request.json").read_text(encoding="utf-8"))["request"]
+        request_bytes = (folder / "request.json").read_bytes()
+        record = json.loads(request_bytes)
+        request = record["request"]
         expected = {
             "filters": {"award_type_codes": ["A", "B", "C", "D"], "psc_codes": codes,
                         "time_period": [{"start_date": f"{year - 1}-10-01", "end_date": f"{year}-09-30",
@@ -72,6 +76,15 @@ def validate_downloads(raw, years, codes, agency):
         }
         if request != expected:
             raise ValueError(f"{folder}: saved download request differs from selected sample")
+        metadata = archive_metadata(folder / "download.zip")
+        saved = record.get("archive", {})
+        if saved.get("sha256") and saved["sha256"] != metadata["sha256"]:
+            raise ValueError(f"{folder}: ZIP differs from its recorded SHA-256")
+        inputs.append({"fiscal_year": year, "path": str((folder / "download.zip").resolve()),
+                       **metadata, "retrieved_at_utc": saved.get("retrieved_at_utc"),
+                       "request_path": str((folder / "request.json").resolve()),
+                       "request_sha256": hashlib.sha256(request_bytes).hexdigest()})
+    return inputs
 
 
 def select_analysis_sample(output, codes):
@@ -148,8 +161,7 @@ def main():
     if set(exposure) != {"0", "1"}:
         raise ValueError("Both exposure groups are required; suitability labels alone cannot be used")
 
-    if not args.download:
-        validate_downloads(raw, years, codes, args.agency)
+    raw_inputs = validate_downloads(raw, years, codes, args.agency) if not args.download else []
 
     sample_args = ["--fy", *map(str, years), "--psc", *codes]
     raw_args = ["--agency", args.agency, "--raw-dir", raw]
@@ -176,6 +188,7 @@ def main():
         "pscs": codes, "fiscal_years": years, "agency": args.agency,
         "supplier_definition": "recipient_uei", "raw_dir": str(raw), "download_requested": args.download,
         "plot_requested": args.plot,
+        "raw_inputs": raw_inputs,
         "eligibility_rule": "Positive procurement in each FY2017-2021 baseline year",
         "inputs": {name: {"path": str(path.resolve()), "sha256": hashlib.sha256(content).hexdigest()}
                    for name, (path, content, snapshot) in sources.items()},
@@ -209,7 +222,7 @@ def main():
             subprocess.run([sys.executable, "-B", str(ROOT / "code" / script), *map(str, arguments)],
                            cwd=ROOT, check=True)
             if script == "download_usaspending.py":
-                validate_downloads(raw, years, codes, args.agency)
+                manifest["raw_inputs"] = validate_downloads(raw, years, codes, args.agency)
             manifest["completed_steps"].append(script)
         manifest["status"] = "complete"
     finally:

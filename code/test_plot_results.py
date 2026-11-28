@@ -35,6 +35,8 @@ class PlotInputTests(unittest.TestCase):
         self.summary = {"fiscal_years": [2020, 2021, 2022], "reference_year": 2021,
                         "transition_year": 2022, "comparison_pscs": 1, "exposed_pscs": 1,
                         "inputs": {}}
+        self.summary["outputs"] = {"coefficients": {
+            "sha256": hashlib.sha256((self.run / "regressions/coefficients.csv").read_bytes()).hexdigest()}}
         for key, filename in [("panel", "outcome_panel.csv"), ("labels", "analysis_exposure.csv")]:
             self.summary["inputs"][key] = {
                 "path": "/original/location/" + filename,
@@ -82,6 +84,16 @@ class PlotInputTests(unittest.TestCase):
         del self.summary["inputs"]["panel"]["sha256"]
         self.save_summary()
         self.assert_rejected("no panel SHA-256 fingerprint")
+
+    def test_changed_coefficients_with_same_keys_are_rejected(self):
+        coefficients = self.run / "regressions/coefficients.csv"
+        coefficients.write_bytes(coefficients.read_bytes().replace(b"0.01", b"0.02", 1))
+        self.assert_rejected("coefficients.csv differs")
+
+    def test_missing_coefficient_fingerprint_is_rejected(self):
+        del self.summary["outputs"]
+        self.save_summary()
+        self.assert_rejected("no coefficient SHA-256 fingerprint")
 
 
 if __name__ == "__main__":
