@@ -11,7 +11,7 @@ The completed run's CSVs and JSON records are also preserved as reference files
 in the [exact-input replication release](../replication/groups_13_14_20261102_173631/README.md),
 alongside its raw inputs, labels, and source snapshot. A verified offline rebuild
 matched all 13 saved CSVs byte for byte, including the regression coefficients.
-The replication guide explains how to obtain, fingerprint, and rebuild them.
+The replication guide explains how to download, fingerprint, and rebuild them.
 
 ## Expanded run files
 
@@ -33,7 +33,7 @@ files produced before it stopped.
 | `psc_fy_concentration.csv` | Eligible-sample HHI, supplier count, and total positive obligations by PSC/FY. |
 | `baseline_leader_share.csv` | Eligible-sample fixed FY2017–2021 leader UEI and annual share. |
 | `outcome_panel.csv` | Concentration and leader outcomes joined on PSC/FY. |
-| `run_manifest.json` | Status, completed/current steps, timestamps, sample/eligible/excluded PSCs when available, years, agency, raw path, input hashes, eligibility rule, and Python version. |
+| `run_manifest.json` | Status, completed/current steps, timestamps, sample/eligible/excluded PSCs when available, years, agency, raw path, input hashes, eligibility rule, Python version, and `plot_requested` in new runs. |
 | `regressions/coefficients.csv` | Each outcome's non-reference-year interaction estimates, standard errors, 95% intervals, and p-values. |
 | `regressions/summary.json` | Sample/group counts, model settings, pre-period joint tests, input hashes, and package versions. |
 
@@ -71,7 +71,12 @@ two outcomes. Model-format and coverage checks do not establish causal validity.
 
 ## Figures
 
-Figures require a separate command; the analysis runner does not generate them:
+Add `--plot` to `code/run_analysis.py` to generate both figures after regression
+in the same run directory. The manifest records plotting as the last completed
+step; a plotting failure leaves `status: incomplete` and preserves the regression
+files. Without the flag, the runner stops after regression.
+
+Figures can also be regenerated with a separate command:
 
 ```bash
 .venv/bin/python code/plot_results.py --run-dir output/groups_13_14_20261102_173631
@@ -83,7 +88,11 @@ Figures require a separate command; the analysis runner does not generate them:
 | `figures/pre_invasion_trends.png` | Equal-weight PSC averages by exposure group through FY2021 for HHI and leader share; no regression adjustment or confidence bands. |
 
 The plotter reads the saved regression summary/coefficients, eligible labels,
-and outcome panel; it does not re-estimate models. It saves two-panel PNGs at
+and outcome panel; it does not re-estimate models. Before plotting, it verifies
+the panel and label SHA-256 values against the regression summary, rejecting
+changed files or missing fingerprints before creating or overwriting PNGs.
+Recorded absolute paths need not match, so a saved run can be relocated.
+It saves two-panel PNGs at
 240 dpi, overwriting matching files. `--output-dir` selects another destination.
 No paper document, regression table, or ownership crosswalk is generated.
 

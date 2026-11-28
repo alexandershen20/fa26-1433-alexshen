@@ -1,0 +1,71 @@
+# Fully resolved Python environment for this project, including pip.
+# Python 3.12.15; tested on macOS 15.7.4, Apple Silicon (arm64).
+# Retains all 54 packages from the working analysis .venv at identical versions,
+# adding Matplotlib 3.10.0 and its dependencies in a separate environment.
+# Generated with: python -m pip freeze --all
+# Install with: .venv/bin/python -m pip install -r requirements-lock.txt
+# requirements.txt records direct dependencies; this file pins the full setup.
+# This is a tested rebuild environment, not a complete historical environment
+# capture from the original November 2 run. No credentials or local paths.
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.5
+aiosignal==1.4.0
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anyio==4.15.1
+attrs==26.1.0
+certifi==2026.10.23
+charset-normalizer==3.5.2
+click==8.5.0
+contourpy==1.4.0
+cycler==0.12.1
+edsl==1.0.9
+fonttools==4.69.1
+formulaic==1.2.2
+frozenlist==1.8.0
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.20
+interface_meta==2.0.1
+Jinja2==3.1.6
+json_repair==0.28.4
+kiwisolver==1.5.1
+markdown-it-py==4.2.0
+MarkupSafe==3.0.4
+matplotlib==3.10.0
+mdurl==0.1.2
+multidict==7.2.1
+narwhals==2.28.0
+nest-asyncio==1.6.0
+numpy==2.5.4
+packaging==26.3
+pandas==3.1.0
+patsy==1.0.3
+pillow==13.0.0
+pip==26.2.2
+platformdirs==4.14.0
+propcache==0.5.4
+pydantic==2.14.1
+pydantic_core==2.50.1
+Pygments==2.21.0
+pyparsing==3.3.3
+python-dateutil==3.0.0
+python-dotenv==1.2.4
+PyYAML==6.0.3
+requests==2.34.2
+RestrictedPython==7.4
+rich==13.9.4
+scipy==1.18.1
+shellingham==1.5.4
+simpleeval==0.9.13
+six==1.17.0
+statsmodels==0.15.0
+tenacity==8.5.0
+typer==0.27.3
+typing-inspection==0.4.4
+typing_extensions==4.16.0
+tzdata==2026.6
+urllib3==2.8.0
+wrapt==2.5.1
+yarl==1.25.1

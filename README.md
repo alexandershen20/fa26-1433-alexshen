@@ -81,13 +81,13 @@ local expanded run directories have incomplete manifests; see
 this documentation was updated. Raw data, derived data, and classification runs
 are ignored by Git except for their READMEs. The completed expanded run's exact
 inputs and reference CSVs/JSON records are distributed separately as a release
-asset; a clone alone does not include them.
+asset. A clone alone does not include them.
 
 ## Reproduce the saved Group 13/14 results
 
-Download the named input ZIP from the
-[replication release](https://github.com/alexandershen20/fa26-1433-alexshen/releases/tag/replication-groups-13-14-20261102),
-then follow the [download, verification, and rebuild commands](replication/groups_13_14_20261102_173631/README.md).
+Download the input ZIP from the
+[replication release](https://github.com/alexandershen20/fa26-1433-alexshen/releases/tag/replication-groups-13-14-20261102).
+See the [bundle location, verification, and rebuild commands](replication/groups_13_14_20261102_173631/README.md).
 The archive preserves all nine USAspending ZIPs and request records, the sample,
 model labels, two human decisions, prepared exposure, source code, and reference
 results. It uses saved inputs without new downloads or model calls.
@@ -101,13 +101,71 @@ explicitly marked unknown. Raw ZIP hashes were first recorded during archive
 preparation; the original manifest alone cannot establish their historical
 byte identity. The bundle README explains these provenance limits.
 
+## Environment setup
+
+The saved analysis and verified rebuild use **Python 3.12.15**. Install that
+version with your Python installer or version manager before continuing.
+`python3.12 --version` should report `Python 3.12.15`; if the command is missing
+or reports another version, select the intended interpreter first. The commands
+below use macOS/Linux paths. The tested platform is macOS 15.7.4 on Apple Silicon
+(`arm64`); other operating systems and architectures have not been tested.
+
+From a fresh clone, open a terminal in the repository root and create a virtual
+environment. `.venv` keeps the project's installed packages separate from other
+Python projects. It is ignored by Git and must be created locally:
+
+```bash
+python3.12 --version
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-lock.txt
+.venv/bin/python -m pip check
+.venv/bin/python --version
+```
+
+Installation requires internet access to obtain packages. A successful
+`pip check` reports `No broken requirements found`; the last command should
+report Python 3.12.15. All project commands below explicitly use
+`.venv/bin/python`, so activating the environment is optional.
+
+[requirements.txt](requirements.txt) lists the five direct dependencies:
+EDSL, NumPy, pandas, statsmodels, and Matplotlib.
+[requirements-lock.txt](requirements-lock.txt) records all 62 installed packages,
+including their indirect dependencies and pip 26.2.2. Use the fully pinned file
+for the tested setup; installing only the direct list lets pip select indirect
+dependency versions again. The snapshot preserves the working analysis
+environment's 54 package versions and adds Matplotlib 3.10.0 plus its dependencies
+in a separate environment. It records a tested rebuild environment, not a
+complete historical package inventory from the original November 2 run.
+
+A clean temporary environment installed from this pinned file passed dependency
+checks and both calculation test suites, reproduced all 13 saved analysis CSVs
+byte for byte, and generated both figures. See the
+[environment verification record](replication/groups_13_14_20261102_173631/environment-verification.json).
+The existing project `.venv` was not modified during that check.
+
+Check the two calculation functions without data files or network calls:
+
+```bash
+.venv/bin/python -B code/test_concentration.py
+.venv/bin/python -B code/test_baseline_leader.py
+```
+
+These tests check HHI and baseline-leader calculations; they do not execute the
+full analysis. Procurement processing uses the standard library, classification
+uses EDSL, regressions use NumPy/pandas/statsmodels, and figures use
+pandas/Matplotlib. Installing these packages does not download procurement data
+or start model calls. Reproducing saved inputs requires no API key; new
+classifier `--run` or `--estimate` operations separately require the Expected
+Parrot credentials described in [code/README.md](code/README.md).
+
+For saved results, continue with the
+[replication guide](replication/groups_13_14_20261102_173631/README.md).
+For a new analysis, follow the workflows below.
+
 ## Running the workflows
 
-Run commands from the repository root. The project documents Python 3.12 and
-pins direct dependencies in [requirements.txt](requirements.txt). Procurement
-processing uses the standard library; classification additionally uses EDSL,
-regressions use NumPy/pandas/statsmodels, and plotting uses pandas/Matplotlib.
-The examples assume a prepared `.venv` with the needed dependencies.
+Run commands from the repository root after completing
+[environment setup](#environment-setup).
 
 For the fixed pilot, obtain the exact combined-PSC downloads, then rebuild the
 four derived CSVs:
@@ -126,7 +184,7 @@ For an expanded sample, prepare a sample CSV and labels first. Then use a **new*
 output directory:
 
 ```bash
-.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_CLASSIFICATION_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/new_analysis_run
+.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_CLASSIFICATION_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/new_analysis_run --plot
 ```
 
 Replace the classification path with the selected saved run. Alternatively,
@@ -134,11 +192,18 @@ supply `--labels BINARY_EXPOSURE.csv` instead of `--model-labels`/`--reviews`.
 Add `--download` to fetch/reuse the exact sample's procurement downloads; without
 it, matching downloads and request records must already exist. The runner never
 starts classification or makes human label decisions, and refuses an existing
-output directory. Figures are a separate step:
+output directory. `--plot` generates both figures in that run's `figures/`
+directory after regression; the run is marked complete only after plotting
+succeeds. Omit `--plot` for analysis without figures. To regenerate figures
+separately:
 
 ```bash
 .venv/bin/python code/plot_results.py --run-dir output/new_analysis_run
 ```
+
+The plotter requires the panel and exposure-label SHA-256 fingerprints to match
+those saved during regression. Changed inputs stop plotting before files are
+written, even when sample dimensions and exposure-group counts are unchanged.
 
 See [code/README.md](code/README.md) for every script, input requirements,
 execution order, regression details, and failure behavior.

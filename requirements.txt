@@ -1,4 +1,7 @@
-# Exposure-classification dependency, installed with Python 3.12.
+# Direct project dependencies. Setup instructions: README.md#environment-setup
+# Use requirements-lock.txt to recreate the tested Python 3.12.15 environment,
+# including indirect dependencies. This short list alone does not pin them.
+# Exposure-classification dependency.
 # Existing procurement-processing scripts use only the standard library.
 # Direct dependencies are pinned; transitive dependencies are resolved by pip.
 edsl==1.0.9

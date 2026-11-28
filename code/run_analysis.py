@@ -12,6 +12,8 @@ are validated before processing; unresolved Needs review cases stop the run.
 Defaults: FY2017-2025, awarding-agency DoD, recipient-UEI suppliers.
 Requires completed downloader ZIPs and request.json records for the exact sample,
 unless --download is supplied to fetch/reuse them within this workflow.
+Add --plot to generate both figures after regression in the same run directory.
+Plotting requires Matplotlib and pandas; a plotting failure leaves the run incomplete.
 No model calls, label decisions, or corporate-parent consolidation.
 
 All generated files and input snapshots go into a new output directory. Existing
@@ -114,6 +116,7 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for this run")
     parser.add_argument("--raw-dir", type=Path, default=ROOT / "data/raw/usaspending")
     parser.add_argument("--download", action="store_true", help="Fetch/reuse the exact sample's USAspending downloads")
+    parser.add_argument("--plot", action="store_true", help="Generate both figures after successful regression")
     parser.add_argument("--fy", type=int, nargs="+", default=list(range(2017, 2026)))
     parser.add_argument("--agency", choices=["awarding", "funding"], default="awarding")
     args = parser.parse_args()
@@ -172,6 +175,7 @@ def main():
         "status": "started", "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "pscs": codes, "fiscal_years": years, "agency": args.agency,
         "supplier_definition": "recipient_uei", "raw_dir": str(raw), "download_requested": args.download,
+        "plot_requested": args.plot,
         "eligibility_rule": "Positive procurement in each FY2017-2021 baseline year",
         "inputs": {name: {"path": str(path.resolve()), "sha256": hashlib.sha256(content).hexdigest()}
                    for name, (path, content, snapshot) in sources.items()},
@@ -180,7 +184,7 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     for path, content, snapshot in sources.values():
         (output / snapshot).write_bytes(content)
-    total_steps = len(steps) + 4
+    total_steps = len(steps) + 4 + int(args.plot)
     try:
         for number, (script, arguments) in enumerate(steps, 1):
             manifest["current_step"] = script
@@ -198,6 +202,8 @@ def main():
                     ("run_regressions.py", ["--panel", panel, "--labels", output / "analysis_exposure.csv",
                                             "--output-dir", output / "regressions"]),
                 ])
+                if args.plot:
+                    steps.append(("plot_results.py", ["--run-dir", output]))
                 manifest["completed_steps"].append(script)
                 continue
             subprocess.run([sys.executable, "-B", str(ROOT / "code" / script), *map(str, arguments)],
@@ -212,6 +218,8 @@ def main():
         manifest["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
         (output / "run_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"Analysis complete -> {output / 'regressions'}")
+    if args.plot:
+        print(f"Figures -> {output / 'figures'}")
 
 
 if __name__ == "__main__":

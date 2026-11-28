@@ -59,7 +59,7 @@
   "regression_summary_equal_except_input_paths": true,
   "note": "Regression input hashes also match the saved summary; only absolute paths differ.",
   "verified_at_utc": "2026-11-28T01:40:13.146977+00:00",
-  "archive_sha256": "7f34ae8f37a5ee3979d66a8cfa948606730b1ceb57795ec7a03a58e5dd673bc3",
-  "archive_extraction_and_61_file_verification_passed": true,
-  "verifier_rejects_same_size_corruption_and_missing_files": true
+  "archive_sha256": "097595236704fcb849ddd8343a1f10b6809ecfdc55d49bd31810d4387088db98",
+  "verifier_rejects_same_size_corruption_and_missing_files": true,
+  "archive_verified_payload_file_count": 62
 }

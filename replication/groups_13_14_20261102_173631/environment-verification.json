@@ -1,0 +1,90 @@
+{
+  "verified_at_utc": "2026-11-28T01:48:01.971284+00:00",
+  "python": "3.12.15",
+  "platform": "macOS-15.7.4-arm64-arm-64bit",
+  "architecture": "arm64",
+  "pip": "26.2.2",
+  "installation": "Fresh virtual environment installed from requirements-lock.txt",
+  "requirements_lock_sha256": "8eab702e88ceda7cc575ad9f5085cce0008473bccc77fdc956eda07c63c34fdf",
+  "installed_package_count_including_pip": 62,
+  "all_locked_versions_match": true,
+  "original_working_environment_package_versions_preserved": 54,
+  "pip_check": "No broken requirements found",
+  "calculation_tests_passed": 8,
+  "analysis_source_commit": "a21e13c2a32344a239ac33c6fb4a48af9d10a2c5",
+  "saved_input_analysis_used_network_or_model_calls": false,
+  "csv_comparisons": [
+    {
+      "file": "analysis_exposure.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "analysis_recipient_psc_fy.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "analysis_sample.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "baseline_leader_share.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "human_decisions.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "model_labels.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "outcome_panel.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "psc_fy_concentration.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "recipient_psc_fy.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "regressions/coefficients.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "reviewed_exposure.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "sample.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "sample_coverage.csv",
+      "byte_identical": true
+    }
+  ],
+  "regression_summary_equal_except_input_paths": true,
+  "figures_generated": [
+    {
+      "file": "event_study_coefficients.png",
+      "valid_png": true,
+      "pixels": [
+        2760,
+        1092
+      ]
+    },
+    {
+      "file": "pre_invasion_trends.png",
+      "valid_png": true,
+      "pixels": [
+        2760,
+        1092
+      ]
+    }
+  ],
+  "scope": "Tests the newly documented setup on macOS arm64, not a complete historical environment capture or other platforms."
+}

@@ -7,11 +7,11 @@ It requires no new procurement download, classification call, or review decision
 
 ## Obtain the archive
 
-Download `groups_13_14_20261102_173631-inputs.zip` from the
+Download **groups_13_14_20261102_173631-inputs.zip** from the
 [replication release](https://github.com/alexandershen20/fa26-1433-alexshen/releases/tag/replication-groups-13-14-20261102).
-Anyone with access to that repository and its releases can obtain the files;
-there is no additional data-access application or paid service needed to use
-this saved bundle. The repository's source checkout includes the trusted
+Anyone with access to that repository and its releases can
+download the named input ZIP. There is no additional data-access application
+or paid service needed to use the saved bundle. The source checkout includes the trusted
 [manifest](manifest.json), [archive checksum](SHA256SUMS), and
 [rebuild verification record](verification.json). GitHub's automatically generated
 source ZIP/tarball does not include the input bundle; download the named asset.
@@ -28,6 +28,7 @@ python3 -m zipfile -e data/replication/groups_13_14_20261102_173631-inputs.zip d
 python3 code/verify_replication_inputs.py --bundle-dir data/replication/groups_13_14_20261102_173631 --manifest replication/groups_13_14_20261102_173631/manifest.json
 ```
 
+If the ZIP is already present locally, skip the download and start with `shasum`.
 `gh` requires GitHub access (and authentication for a private repository).
 Alternatively, download the asset in a browser and save it at the same
 `data/replication/...-inputs.zip` path, then run the remaining commands.
@@ -46,9 +47,10 @@ manifest merely to make a mismatch pass. No analysis runs during verification.
 | `inputs/human_decisions.csv` | The two recorded decisions resolving Needs-review cases. |
 | `inputs/reviewed_exposure.csv` | Prepared binary exposure with model/final labels and both justifications, before eligibility filtering. |
 | `code/` and `requirements.txt` | Analysis source snapshot from commit `a21e13c2a32344a239ac33c6fb4a48af9d10a2c5`, including the calculation tests and classification rubric. |
+| `requirements-lock.txt` | Fully pinned environment from the later verified rebuild, including plotting dependencies. This is not an original November 2 environment capture. |
 | `reference/` | Original completed run's CSVs and JSON records, including the outcome panel, eligible labels, coverage, coefficients, and summary. Preserved metadata includes original local paths. |
 | `provenance/` | Saved PSC workbook and the selected classification run's prompt/manifest. These provide context; no classifier rerun is required. |
-| `README.md` and `manifest.json` | A copy of these instructions and the payload inventory/fingerprints. Use the source checkout's manifest for verification. |
+| `README.md` and `manifest.json` | These instructions (with links adjusted for the archive location) and the payload inventory/fingerprints. Use the source checkout's manifest for verification. |
 
 Raw ZIPs are unchanged and include the provider's original CSV members, including
 any subaward CSVs. The cleaner reads only prime-transaction CSVs. The
@@ -59,12 +61,16 @@ reclassified when reproducing these results.
 
 ## Rebuild using the archived source and inputs
 
-Use the working project environment, documented as Python 3.12.15 with
-NumPy 2.5.4, pandas 3.1.0, and statsmodels 0.15.0 for the saved regressions.
-The commands below assume `.venv` has the analysis dependencies. Dependency
-pins are also included in the archive; it does not bundle a Python environment.
-Numerical results across different dependency/platform versions are not
-asserted to be byte-identical.
+First follow [environment setup in the main README](../../README.md#environment-setup).
+It explains how to create `.venv` and install `requirements-lock.txt` from the
+source checkout. The saved regressions used Python 3.12.15, NumPy 2.5.4,
+pandas 3.1.0, and statsmodels 0.15.0. The fully pinned environment retains those
+versions and was assembled separately with Matplotlib for plotting. Its complete
+package inventory was recorded during environment-setup work, not during the
+original November 2 run. The archive's older `requirements.txt` lists only direct
+dependencies; use the source checkout's setup instructions and fully pinned file.
+The archive does not bundle a Python environment. Numerical results across
+different dependency/platform versions are not asserted to be byte-identical.
 
 From the repository root, choose an output directory that does not yet exist:
 
@@ -86,6 +92,18 @@ archived plotter remains a separate step and requires Matplotlib:
 ```bash
 .venv/bin/python data/replication/groups_13_14_20261102_173631/code/plot_results.py --run-dir output/groups_13_14_reproduced
 ```
+
+The current repository runner also supports a single command for analysis and
+both figures from these prepared inputs:
+
+```bash
+.venv/bin/python -B code/run_analysis.py --sample data/replication/groups_13_14_20261102_173631/inputs/sample.csv --model-labels data/replication/groups_13_14_20261102_173631/inputs/model_labels.csv --reviews data/replication/groups_13_14_20261102_173631/inputs/human_decisions.csv --raw-dir data/replication/groups_13_14_20261102_173631/raw --output-dir output/groups_13_14_with_figures --plot
+```
+
+This command uses the current source checkout. The historical source snapshot
+inside the input archive does not have `--plot` or the newer plotter fingerprint
+checks. With the current scripts, plotting verifies the panel and labels against
+the regression summary before writing either PNG.
 
 Compare regenerated CSVs to `data/replication/groups_13_14_20261102_173631/reference/`.
 For example:

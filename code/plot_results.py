@@ -1,6 +1,13 @@
-"""Rebuild the paper figures from a completed run_analysis.py directory."""
+"""Plot saved regressions after verifying their panel and label fingerprints.
+
+Works standalone or as the last stage of run_analysis.py --plot. Uses recorded
+SHA-256 values, not absolute source paths, so a run directory can be relocated.
+Changed inputs or missing fingerprints stop plotting before figures are written.
+"""
 
 import argparse
+import hashlib
+import io
 import json
 from pathlib import Path
 
@@ -97,13 +104,22 @@ def plot_pre_trends(panel, reference, group_sizes):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", type=Path, required=True, help="Completed analysis run directory")
+    parser.add_argument("--run-dir", type=Path, required=True, help="Analysis run directory with saved regression results")
     parser.add_argument("--output-dir", type=Path, help="Defaults to RUN_DIR/figures")
     args = parser.parse_args()
     run = args.run_dir
     output = args.output_dir or run / "figures"
 
     summary = json.loads((run / "regressions/summary.json").read_text())
+    inputs = {}
+    for key, filename in [("panel", "outcome_panel.csv"), ("labels", "analysis_exposure.csv")]:
+        expected_hash = summary.get("inputs", {}).get(key, {}).get("sha256")
+        if not expected_hash:
+            parser.error(f"Regression summary has no {key} SHA-256 fingerprint; rerun regression before plotting.")
+        content = (run / filename).read_bytes()
+        if hashlib.sha256(content).hexdigest() != expected_hash:
+            parser.error(f"{filename} differs from the input used for regression; restore it or rerun regression before plotting.")
+        inputs[key] = content
     years = summary["fiscal_years"]
     reference = summary["reference_year"]
     transition = summary["transition_year"]
@@ -113,8 +129,8 @@ def main():
     if not coefficients.index.sort_values().equals(expected.sort_values()):
         parser.error("Expected one coefficient per outcome and non-reference year.")
 
-    labels = pd.read_csv(run / "analysis_exposure.csv", dtype={"psc": str})
-    panel = pd.read_csv(run / "outcome_panel.csv", dtype={"psc": str})
+    labels = pd.read_csv(io.BytesIO(inputs["labels"]), dtype={"psc": str})
+    panel = pd.read_csv(io.BytesIO(inputs["panel"]), dtype={"psc": str})
     expected = pd.MultiIndex.from_product([labels["psc"], years])
     group_sizes = labels["exposed"].value_counts().to_dict()
     if (

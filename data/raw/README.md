@@ -5,9 +5,10 @@ except this README. Preserve the files separately from Git if exact replication
 is required. The analysis scripts read saved inputs without modifying them.
 
 For the completed Group 13/14 run, the unchanged FY2017–2025 ZIPs and request
-records are available in a separate
-[replication release](../../replication/groups_13_14_20261102_173631/README.md).
-That guide provides download and checksum commands. Each ZIP has a SHA-256 in
+records are available in the
+[replication bundle](../../replication/groups_13_14_20261102_173631/README.md);
+That guide provides the release location, download commands, and checksum
+commands. Each ZIP has a SHA-256 in
 the committed manifest; original retrieval timestamps were not recorded and
 are marked unknown. The preserved extracts reproduce the saved results without
 contacting USAspending for a revised download.

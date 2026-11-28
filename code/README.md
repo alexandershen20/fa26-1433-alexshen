@@ -1,8 +1,10 @@
 # Code
 
 Run commands from the repository root using the project's Python environment.
-The documented environment is Python 3.12; direct dependency pins are in
-[requirements.txt](../requirements.txt). Acquisition, catalog extraction,
+Follow [environment setup in the main README](../README.md#environment-setup)
+to create `.venv` with Python 3.12.15 and install the fully pinned
+[requirements-lock.txt](../requirements-lock.txt). The short
+[requirements.txt](../requirements.txt) lists direct dependencies. Acquisition, catalog extraction,
 cleaning, outcome construction, exposure preparation, audits, and tests use the
 standard library. Classification uses EDSL (and its `python-dotenv` dependency),
 regression uses NumPy/pandas/statsmodels, and plotting uses pandas/Matplotlib.
@@ -24,13 +26,14 @@ No script installs dependencies.
 | `run_regressions.py` | Fit separate annual exposure-by-year OLS models for HHI and leader share; save coefficients, inference, and model metadata. |
 | `plot_results.py` | Plot saved coefficients/intervals and pre-invasion exposure-group means from an expanded run. |
 | `run_pilot.py` | Rebuild the fixed three-PSC pilot from saved downloads, running tests first. |
-| `run_analysis.py` | Orchestrate label preparation, tests, optional downloads, cleaning, validation, baseline eligibility, outcomes, and regressions for an explicit sample. |
+| `run_analysis.py` | Orchestrate label preparation, tests, optional downloads, cleaning, validation, baseline eligibility, outcomes, and regressions; add `--plot` to generate both figures in the same run. |
 | `verify_replication_inputs.py` | Check an extracted release bundle's listed file sizes and SHA-256 fingerprints against a separately supplied manifest; no network requests or analysis execution. |
 | `audit_parents.py` | Inspect parent identifiers and export review candidates, or print a recipient-identifier audit with `--recipient`. |
 | `build_parent_candidates.py` | Propose exact identifier/normalized-name links from raw recipient/parent profiles for review. |
 | `group_parent_review.py` | Add candidate groups to the existing parent-review CSV while preserving its rows and columns. |
 | `test_concentration.py` | Test known HHI values, scaling invariance, and an empty group. |
 | `test_baseline_leader.py` | Test pooled leader selection, separate PSCs, fixed leaders, zero/undefined annual shares, and exact ties. |
+| `test_plot_results.py` | Test relocated runs, changed outcomes, swapped labels with unchanged group counts, and missing regression-input fingerprints using synthetic files. |
 
 ## 1. Prepare a PSC sample
 
@@ -168,7 +171,7 @@ Both exposure groups must exist before processing. For example, using prepared
 local input files and a new destination:
 
 ```bash
-.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_CLASSIFICATION_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/new_analysis_run
+.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_CLASSIFICATION_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/new_analysis_run --plot
 ```
 
 Replace the classification path with a selected saved run. Defaults are
@@ -194,6 +197,9 @@ After input validation, execution proceeds as follows:
    `analysis_recipient_psc_fy.csv` for eligible PSCs, requiring both exposure groups.
 6. Calculate concentration and leader shares on the eligible sample, merge the
    panel, and estimate the two regressions.
+7. With `--plot`, call `plot_results.py --run-dir` using this same output
+   directory, after regression succeeds. Both PNGs go to its `figures/` folder.
+   Omit the flag to stop after regression without requiring Matplotlib.
 
 Eligibility uses baseline procurement coverage, not post-2021 outcomes. The
 full sample, labels, and cleaned recipient file remain available. It is not a
@@ -204,7 +210,10 @@ The destination must not exist. Failures inside the execution loop preserve
 partial results and write `status: incomplete`, `current_step`, and
 `completed_steps` in `run_manifest.json`; successful execution writes
 `status: complete`. The manifest also records input paths/hashes, Python version,
-years, PSCs, agency, and eligibility settings. Preflight failures do not produce
+years, PSCs, agency, eligibility settings, and `plot_requested`. A plotting
+failure leaves the run incomplete with `current_step: plot_results.py`, even
+when regression already succeeded; without `--plot`, regression remains the
+last step. Preflight failures do not produce
 a run manifest. There is no automatic analysis-run resume or cleanup; inspect
 the partial directory and choose a new destination for another attempt.
 See [output/README.md](../output/README.md) for the output inventory.
@@ -232,7 +241,7 @@ PSC total is positive; with a zero PSC total the share is blank. A missing or
 tied baseline leader stops calculation. Outcome files include all requested
 PSC/year combinations; the merged panel preserves blanks rather than imputing.
 
-The two test scripts exercise the calculation functions on synthetic values.
+The two calculation test scripts exercise the calculation functions on synthetic values.
 They are not end-to-end tests of downloading, classification, sample selection,
 regression, plotting, or ownership matching.
 
@@ -285,7 +294,13 @@ Required files are `regressions/summary.json`, `regressions/coefficients.csv`,
 `analysis_exposure.csv`, and `outcome_panel.csv`. The script checks coefficient
 year coverage, exposure-group counts against the summary, a full PSC/year panel,
 and outcome bounds. It reads those files rather than rerunning regressions;
-it does not check the analysis manifest's status or input hashes.
+before reading the panel and labels, it verifies their exact bytes against the
+SHA-256 fingerprints in `regressions/summary.json`. Changed files or missing
+fingerprints stop plotting before creating or overwriting figures. It checks
+fingerprints rather than recorded absolute paths, so a saved run can be moved.
+It does not check the analysis manifest's status: `run_analysis.py --plot` calls
+it before marking the run complete. These checks cover the panel and labels,
+not independent validation of the saved coefficient values.
 
 - `event_study_coefficients.png` connects point estimates, adds saved 95%
   confidence intervals, inserts an open zero marker for the FY2021 reference,
@@ -298,6 +313,13 @@ it does not check the analysis manifest's status or input hashes.
 Both PNGs use two panels and are saved at 240 dpi in `RUN_DIR/figures/` by
 default. `--output-dir` selects another directory. Existing matching PNGs are
 overwritten; no paper document or table is generated.
+
+Plot-input regression tests are separate from the runner's two calculation test
+suites. Run them with the plotting dependencies installed:
+
+```bash
+.venv/bin/python -B code/test_plot_results.py
+```
 
 ## Optional identifier audits and parent reports
 
