@@ -1,210 +1,336 @@
 # Code
 
-The original pilot covers FY2017–2025, PSCs 1305/1310/1315, and awarding-agency
-DoD. Scripts also accept separate paths for expanded samples. Procurement
-processing uses the standard library; EDSL, NumPy, pandas, and statsmodels
-versions are recorded in `requirements.txt`. Use Python 3.12 in `.venv`.
+Run commands from the repository root using the project's Python environment.
+The documented environment is Python 3.12; direct dependency pins are in
+[requirements.txt](../requirements.txt). Acquisition, catalog extraction,
+cleaning, outcome construction, exposure preparation, audits, and tests use the
+standard library. Classification uses EDSL (and its `python-dotenv` dependency),
+regression uses NumPy/pandas/statsmodels, and plotting uses pandas/Matplotlib.
+No script installs dependencies.
 
-Commands below require separate execution approval. The expanded analysis
-workflow remains execution-unverified. The revised two-question classifier
-has completed the 38-PSC Group 13/14 classification run.
+## Script inventory
 
-## Scripts
-
-| Script | Purpose |
+| Script | What it does |
 |---|---|
-| `download_usaspending.py` | Download unchanged transaction ZIPs for explicit fiscal years, PSCs, and agency definition; reuse completed downloads. |
-| `audit_parents.py` | Audit parent identifiers; use `--recipient` to audit recipient UEIs, names, and CAGE codes instead. Neither mode merges suppliers. |
-| `clean_usaspending.py` | Sum positive prime-contract obligations by recipient UEI, PSC, and fiscal year. |
-| `validate_cleaning.py` | Check unique aggregate keys, positive amounts, and exact agreement with raw positive-obligation totals by PSC/fiscal year. |
-| `calculate_concentration.py` | Calculate recipient-level HHI, supplier counts, and total positive obligations. |
-| `test_concentration.py` | Test the HHI function against known answers, scaling invariance, and an empty group. |
-| `calculate_baseline_leader.py` | Select each PSC's leader from pooled FY2017–2021 positive obligations and track its fixed annual procurement share. |
-| `test_baseline_leader.py` | Test baseline selection, fixed leaders, annual shares, undefined shares, and exact ties. |
-| `build_outcome_panel.py` | Join concentration and baseline-leader outcomes using unique, matching PSC/fiscal-year keys. |
-| `run_pilot.py` | Run the tests and rebuild all four derived CSVs from saved pilot downloads, stopping on failure. |
-| `build_psc_inputs.py` | Extract active catalog entries by `--psc`, `--groups`, or `--all`; supports `--source` and `--output`. |
-| `classify_exposure.py` | Preview or explicitly run the three-category EDSL suitability survey; supports `--input`, `--prompt`, and `--runs-dir`. |
-| `prepare_exposure.py` | Apply separately recorded human decisions and export binary exposure while preserving model labels. |
-| `run_regressions.py` | Estimate both annual outcome models with PSC/FY effects, FY2021 reference, PSC-clustered inference, and a joint pre-period test. |
-| `run_analysis.py` | Prepare exposure from recorded decisions, or read existing binary labels; run tests, cleaning, validation, outcomes, and regressions from saved downloads. |
-| `build_parent_candidates.py` | Generate exploratory OR-link candidates from full saved downloads; does not merge suppliers. |
-| `group_parent_review.py` | Group the existing parent-review rows into candidate groups; does not establish historical ownership or change outcomes. |
+| `download_usaspending.py` | Request DoD prime-contract transaction downloads for explicit years, PSCs, and awarding/funding agency; save and check ZIPs and reuse completed files. |
+| `build_psc_inputs.py` | Extract selected active PSC entries from the saved October 2020 catalog into `psc,title,definition`. |
+| `classify_exposure.py` | Preview, price, or explicitly run a two-question EDSL suitability survey, preserving versioned inputs and results. |
+| `prepare_exposure.py` | Apply recorded human decisions to model labels and write binary exposure with both sources' justifications. |
+| `clean_usaspending.py` | Validate prime transactions and sum positive obligations by recipient UEI, PSC, and fiscal year. |
+| `validate_cleaning.py` | Check aggregate keys/amounts and independently reconcile PSC/year positive-obligation totals to the raw transactions. |
+| `calculate_concentration.py` | Calculate recipient HHI, supplier count, and total positive obligations. |
+| `calculate_baseline_leader.py` | Select each PSC's fixed FY2017–2021 recipient leader and calculate its annual share. |
+| `build_outcome_panel.py` | Join the two outcome files on unique, matching PSC/year keys, preserving their values. |
+| `run_regressions.py` | Fit separate annual exposure-by-year OLS models for HHI and leader share; save coefficients, inference, and model metadata. |
+| `plot_results.py` | Plot saved coefficients/intervals and pre-invasion exposure-group means from an expanded run. |
+| `run_pilot.py` | Rebuild the fixed three-PSC pilot from saved downloads, running tests first. |
+| `run_analysis.py` | Orchestrate label preparation, tests, optional downloads, cleaning, validation, baseline eligibility, outcomes, and regressions for an explicit sample. |
+| `audit_parents.py` | Inspect parent identifiers and export review candidates, or print a recipient-identifier audit with `--recipient`. |
+| `build_parent_candidates.py` | Propose exact identifier/normalized-name links from raw recipient/parent profiles for review. |
+| `group_parent_review.py` | Add candidate groups to the existing parent-review CSV while preserving its rows and columns. |
+| `test_concentration.py` | Test known HHI values, scaling invariance, and an empty group. |
+| `test_baseline_leader.py` | Test pooled leader selection, separate PSCs, fixed leaders, zero/undefined annual shares, and exact ties. |
 
-## Execution order
+## 1. Prepare a PSC sample
 
-Obtain the raw pilot downloads first, if they are not already saved:
-
-```bash
-.venv/bin/python code/download_usaspending.py --fy 2017 2018 2019 2020 2021 2022 2023 2024 2025 --psc 1305 1310 1315 --agency awarding
-```
-
-The identifier audit is separate from the runner. To reproduce the recipient
-audit used for this pilot:
+Save the October 2020 workbook at `data/raw/psc_october_2020.xlsx`, or supply
+`--source`. The extractor expects sheet `PSC as of 10-30-2020` and its specific
+A:H headers; it is not a general spreadsheet importer. For example:
 
 ```bash
-.venv/bin/python code/audit_parents.py --fy 2017 2018 2019 2020 2021 2022 2023 2024 2025 --psc 1305 1310 1315 --agency awarding --recipient
+.venv/bin/python code/build_psc_inputs.py --groups 13 14 --output data/derived/new_groups_13_14.csv
 ```
 
-Then rebuild the outcome panel:
+Choose exactly one selection mode: `--groups 13 14`, `--psc 1305 1310`, or
+`--all`. Entries must be active on October 30, 2020. Two-character group headings
+are excluded, duplicate active codes and missing requested codes/groups are
+rejected, and titles/full descriptions must be present. `definition` combines
+the full description with nonempty Includes, Excludes, and Notes fields.
+The script prints the source SHA-256 and refuses an existing output. Its default
+output is `data/derived/psc_classification_inputs.csv`.
 
-```bash
-.venv/bin/python code/run_pilot.py
-```
+## 2. Classify suitability and record reviews
 
-The runner executes:
-
-1. HHI tests.
-2. Baseline-leader tests.
-3. Cleaning.
-4. Cleaning validation.
-5. Concentration calculation.
-6. Baseline-leader calculation.
-7. Outcome-panel merge.
-
-It replaces `recipient_psc_fy.csv`, `psc_fy_concentration.csv`,
-`baseline_leader_share.csv`, and `outcome_panel.csv` in `data/derived/`.
-Raw downloads are unchanged. Individual script docstrings provide their
-standalone commands. Without `--recipient`, the identifier audit regenerates
-`output/parent_review_candidates.csv`; that parent review is not used to merge
-suppliers in the current pilot.
-
-## Expanded workflow
-
-Preparation is separate from analysis because downloads, paid calls, and human
-decisions require explicit action. Examples below illustrate Groups 13/14;
-the scripts do not hardcode those groups as the analysis sample.
-
-### 1. Prepare the sample
-
-```bash
-.venv/bin/python code/build_psc_inputs.py --groups 13 14 --output data/derived/groups_13_14.csv
-```
-
-Alternatively select `--psc 1305 1310` or `--all`. The source reader expects
-the saved October 2020 workbook layout and selects entries active on October
-30, 2020. It requires titles and full descriptions, rejects duplicate active
-codes and missing requested codes/groups, and never overwrites an existing CSV.
-
-### 2. Classify and review
+Preview the workload without network access, credential reads, or file writes:
 
 ```bash
 .venv/bin/python code/classify_exposure.py --input data/derived/groups_13_14.csv
 ```
 
-This is a local preview only. Adding `--run` makes potentially paid calls through
-Expected Parrot using `.env`; `--estimate` requests pricing without model calls.
-Each PSC receives multiple-choice suitability and free-text justification using
-the shared prompt. Settings and inputs determine a hashed run directory under
-`data/derived/exposure_runs/`, or a supplied `--runs-dir`.
+The classifier requires the exact CSV headers `psc,title,definition`, unique
+four-character uppercase PSCs, and nonempty fields. Even preview requires EDSL
+package metadata to be installed, although it does not import EDSL itself.
+`--prompt` selects another rubric; the default is
+[prompts/classify_exposure.md](prompts/classify_exposure.md).
 
-`labels.csv` has `psc,suitability,justification`, with High suitability, Low
-suitability, or Needs review. Completed identical batches are reused; expanding
-a batch does not automatically reuse individual answers from a different batch.
-Incomplete runs stop for inspection rather than automatically resubmitting.
-Prompts, inputs, settings, raw results, cache, and timestamps remain saved.
+Add `--estimate` to contact Expected Parrot for a price estimate without running
+classification, or `--run` to make potentially paid hosted model calls. Both
+API modes read `EXPECTED_PARROT_API_KEY` from the repository-root `.env`;
+completed-run reuse does not read credentials. The configured model is
+`gpt-5.6-sol` through service `openai`, with low reasoning effort, `max_tokens=2048`,
+and temperature 1. Each PSC gets one multiple-choice suitability question and
+one free-text justification question, with one iteration and concurrency 1.
 
-Record human decisions in a separate CSV with the same three columns. Include
-only reviewed codes, a High/Low suitability decision, and a nonempty justification.
-Never edit model outputs. All Needs-review cases require resolution; decisions
-may also override high/low model labels. Random-sample human validation and
-agreement measurement remain a separate exercise, not implemented by this step.
+The rubric asks for prospective military suitability before February 2022,
+using the PSC description rather than subsequent transfers or procurement
+outcomes. Labels are `High suitability`, `Low suitability`, or `Needs review`.
+The code checks permitted labels, nonempty justifications, and exact PSC coverage;
+it does not fact-check the justification or verify the model's historical reasoning.
 
-The analysis runner can apply these recorded decisions automatically with
-`--model-labels` and `--reviews`; no separate preparation command is required.
-`prepare_exposure.py` remains available for standalone export with `--labels`,
-optional `--reviews`, and `--output`. Omit reviews only if no cases need resolution.
-High maps to 1, low to 0. Output keeps model/final suitability and both
-justifications. Unreviewed model high/low labels are not independently validated.
-The script refuses unresolved cases and existing outputs; it never drops PSCs.
+Saved runs default to `data/derived/exposure_runs/<hash>/`; use `--runs-dir` for
+another root. The hash includes input/prompt bytes, model/question settings,
+and EDSL version. The script hash and source paths are recorded separately.
+Completed matching runs are validated and reused without API calls. Incomplete
+runs stop for inspection; responses from a different batch are not automatically
+reused. A run saves `inputs.csv`, `prompt.md`, `manifest.json`, `cache.json`, and,
+when produced successfully, `results.json` and `labels.csv`.
 
-### 3. Obtain the saved procurement downloads
+Record human decisions in a separate CSV with required columns
+`psc,suitability,justification`. Review rows may cover any subset of the model
+PSCs, including overrides of High/Low labels. They must use High or Low
+suitability and a nonempty justification. Every Needs-review case must have a
+decision. The preparation code does not select reviewers, conduct a random
+validation sample, measure agreement, or verify that a human authored a row.
 
-Either add `--download` to the master command below, or use
-`download_usaspending.py` separately with `--psc` containing exactly the full code list
-from the sample CSV, all selected `--fy` years, and the chosen `--agency`.
-Do not replace the list with group headings or combine overlapping pilot and
-expanded ZIPs. `--raw-dir` optionally selects a separate raw-data root.
-The downloader and analysis runner use the same per-year folder naming scheme.
-Retain both `download.zip` and `request.json` for every year.
-
-### 4. Generate results
+For standalone binary preparation:
 
 ```bash
-.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/groups_13_14
+.venv/bin/python code/prepare_exposure.py --labels PATH_TO_CLASSIFICATION_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output data/derived/new_reviewed_exposure.csv
 ```
 
-Add `--download` to fetch missing USAspending data as part of the same run.
-It uses the sample CSV's exact PSC list, selected years, agency, and raw-data root,
-reuses completed downloads after ZIP checks, and validates saved requests before
-cleaning. Tests run before downloading. Without the flag, saved downloads must
-already exist and the master workflow makes no network requests.
+Omit `--reviews` only when no Needs-review cases require resolution. High maps
+to 1 and Low to 0. Output columns are `psc,exposed,model_suitability,final_suitability,
+model_justification,review_justification`. Unreviewed High/Low model labels are
+retained. Original files stay unchanged; an existing output is refused.
+The expanded runner can perform this export within its own directory instead.
+Older saved binary classifier runs are not interchangeable with the current
+three-category model-label format.
 
-Replace `PATH_TO_RUN` with the selected saved classification run directory.
-Alternatively, use `--labels` with an already-prepared binary CSV instead of
-`--model-labels`/`--reviews`. The runner checks unique PSCs, recorded decisions,
-exact label coverage, and both exposure groups before generating files. Saved
-download requests are checked before cleaning (after downloading when requested).
-In model-label mode its first stage creates binary exposure
-from snapshots of the model labels and human decisions, preserving both sources.
-Unresolved Needs-review cases stop the run. It passes consistent PSCs,
-years, agency, and paths to each stage. Defaults are FY2017–2025 and awarding
-DoD; `--fy`, `--agency`, and `--raw-dir` are configurable. Years must be consecutive
-and include FY2017–2022 to support the fixed baseline and regression specification.
+## 3. Download procurement transactions
 
-After full-sample cleaning validates, the approved analysis rule retains only
-PSCs with positive procurement in every baseline year, FY2017–2021. This rule
-was agreed after inspecting initial coverage. It does not use post-invasion
-spending or concentration to decide inclusion. `sample_coverage.csv` lists all
-requested PSCs, an inclusion indicator, and missing baseline years.
+For the original pilot:
 
-The full sample, labels, and `recipient_psc_fy.csv` remain unchanged. Separate
-`analysis_sample.csv`, `analysis_exposure.csv`, and `analysis_recipient_psc_fy.csv`
-contain only eligible PSCs. Concentration, leader shares, the outcome panel, and
-regressions use that subset. Both exposure groups must still be present. No
-further categories are silently dropped or undefined outcomes filled.
+```bash
+.venv/bin/python code/download_usaspending.py --fy 2017 2018 2019 2020 2021 2022 2023 2024 2025 --psc 1305 1310 1315 --agency awarding
+```
 
-The new output directory contains the outcome CSVs, sample/label snapshots,
-the human-decision snapshot when supplied, `reviewed_exposure.csv`,
-`run_manifest.json`, and `regressions/coefficients.csv` plus `summary.json`.
-The manifest records completion or the failed step. Partial runs remain saved;
-inspect them and select a new output directory before rerunning.
+For an expanded sample, pass **all exact four-character codes** in the sample
+CSV after `--psc`, rather than the two-character group prefixes. `--agency`
+chooses awarding or funding DoD; `--raw-dir` changes the storage root.
 
-No eligible categories or loss of either exposure group stops the workflow.
-Exact baseline ties still stop leader calculation. Missing outcomes,
-unidentified models, or singular pre-period inference stop regression.
-Do not change labels, drop categories, or fill undefined values merely to make
-a regression run. Comparison credibility and small-cluster inference remain
-research considerations even when computation succeeds.
+The downloader requests award types A/B/C/D with fiscal-year `action_date`
+bounds and no obligation-sign filter. It processes years sequentially and saves
+`download.zip` plus `request.json` in folders named
+`fyYEAR_AGENCY_SORTED-PSC-LIST`. Existing request payloads must match.
+ZIP checks require at least one CSV and test archive integrity; they do not
+validate transaction coverage. Existing valid ZIPs are reused. Interrupted
+transfers restart into `download.zip.part`, rather than resuming from a byte offset.
+Failures stop the script, and a saved job record is reused on the next attempt.
 
-## Standalone path options
+The cleaner reads only CSV members whose names contain `PrimeTransactions`;
+it ignores subaward CSVs. Keep combined-PSC downloads separate from overlapping
+single-PSC or alternate-agency extracts. Source data can change between live
+downloads, so preserve the original ZIPs for exact replication.
+
+## 4. Rebuild the fixed pilot
+
+With the pilot's exact saved downloads present:
+
+```bash
+.venv/bin/python code/run_pilot.py
+```
+
+This runner hardcodes FY2017–2025, PSCs 1305/1310/1315, and awarding DoD. It runs,
+in order: HHI tests, baseline-leader tests, cleaning, cleaning validation,
+concentration, leader shares, and outcome-panel merge. It uses the same Python
+interpreter for every subprocess and stops at the first failure. It replaces
+four CSVs in `data/derived/`; earlier steps may already have replaced files if
+a later step fails. It does not download, classify, filter baseline eligibility,
+run parent matching, estimate regressions, or plot figures.
+
+## 5. Run an expanded sample
+
+The sample needs only a unique uppercase four-character `psc` column; extra
+columns such as title/definition are preserved in its snapshot. Supply either:
+
+- `--labels BINARY.csv`, requiring the exact sample's PSCs and `exposed` values
+  of 0/1; or
+- `--model-labels MODEL.csv` and optional `--reviews HUMAN.csv`, applying the
+  preparation rules above. `--reviews` cannot be used with binary `--labels`.
+
+Both exposure groups must exist before processing. For example, using prepared
+local input files and a new destination:
+
+```bash
+.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_CLASSIFICATION_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/new_analysis_run
+```
+
+Replace the classification path with a selected saved run. Defaults are
+FY2017–2025, awarding DoD, and `data/raw/usaspending`. `--fy`, `--agency`, and
+`--raw-dir` are configurable; years must be consecutive and include FY2017–2022.
+The leader baseline remains FY2017–2021 and the regression reference remains
+FY2021 regardless of the selected range.
+
+Without `--download`, exact-sample ZIPs and matching request records must already
+exist and are checked before the run directory is created. With `--download`,
+the runner downloads/reuses files after the two test suites, then checks request
+payloads before cleaning. It never calls the classifier.
+
+After input validation, execution proceeds as follows:
+
+1. Snapshot the sample and label sources; prepare binary exposure first when
+   model labels were supplied.
+2. Run both calculation test suites and, if requested, the downloader.
+3. Clean the full sample and reconcile its positive-obligation totals.
+4. Retain PSCs with a cleaned positive-obligation record in every FY2017–2021
+   baseline year. Write `sample_coverage.csv` for all requested PSCs.
+5. Create separate `analysis_sample.csv`, `analysis_exposure.csv`, and
+   `analysis_recipient_psc_fy.csv` for eligible PSCs, requiring both exposure groups.
+6. Calculate concentration and leader shares on the eligible sample, merge the
+   panel, and estimate the two regressions.
+
+Eligibility uses baseline procurement coverage, not post-2021 outcomes. The
+full sample, labels, and cleaned recipient file remain available. It is not a
+comparison-selection or causal-validity check. No eligible PSCs, loss of an
+exposure group, exact leader ties, or undefined regression outcomes stop the run.
+
+The destination must not exist. Failures inside the execution loop preserve
+partial results and write `status: incomplete`, `current_step`, and
+`completed_steps` in `run_manifest.json`; successful execution writes
+`status: complete`. The manifest also records input paths/hashes, Python version,
+years, PSCs, agency, and eligibility settings. Preflight failures do not produce
+a run manifest. There is no automatic analysis-run resume or cleanup; inspect
+the partial directory and choose a new destination for another attempt.
+See [output/README.md](../output/README.md) for the output inventory.
+
+## Measurement and validation
+
+The cleaner checks missing/duplicate transaction keys across all selected ZIPs,
+12-character uppercase alphanumeric recipient UEIs, selected PSCs, exact
+`YYYY-MM-DD` action dates within the requested FY, and finite obligation amounts.
+These checks occur even for transactions excluded by the positive-only rule.
+It sums positive values with `Decimal` and validates all input before opening
+its output. It does not verify UEI registration or independently re-audit agency
+membership; the agency restriction comes from the download request.
+
+`validate_cleaning.py` independently sums raw positive obligations by PSC/year
+and requires exact Decimal equality with cleaned totals, unique aggregate keys,
+and positive amounts. It does not repeat the full cleaner audit or independently
+check the allocation among recipients within each PSC/year.
+
+HHI is `sum(recipient_amount ** 2) / total_amount ** 2`. Supplier count includes
+only recipients with positive amounts. The leader is the recipient with the
+largest pooled FY2017–2021 positive obligations in its PSC, held fixed across
+all output years. A leader with no annual procurement has share zero when the
+PSC total is positive; with a zero PSC total the share is blank. A missing or
+tied baseline leader stops calculation. Outcome files include all requested
+PSC/year combinations; the merged panel preserves blanks rather than imputing.
+
+The two test scripts exercise the calculation functions on synthetic values.
+They are not end-to-end tests of downloading, classification, sample selection,
+regression, plotting, or ownership matching.
+
+## Regression specification
+
+Standalone estimation accepts `--panel`, required `--labels`, and `--output-dir`:
+
+```bash
+.venv/bin/python code/run_regressions.py --panel PATH_TO_RUN/outcome_panel.csv --labels PATH_TO_RUN/analysis_exposure.csv --output-dir output/new_regression_run
+```
+
+For each of `recipient_hhi` and `baseline_leader_procurement_share`, the model is:
+
+```text
+y[p,t] = PSC_effect[p] + FY_effect[t]
+         + sum(beta[k] * exposed[p] * 1[t=k], k != 2021) + error[p,t]
+```
+
+OLS weights each PSC/year equally. PSC effects absorb the exposure main effect;
+FY2021 is the omitted interaction, and FY2022 is an estimated transition year.
+Coefficients measure changes in the high-minus-low exposure gap relative to
+FY2021, on the original 0–1 outcome scale. No single pooled post-period treatment
+effect, additional covariates, or procurement-dollar weights are estimated.
+
+Standard errors cluster by PSC with finite-sample and degrees-of-freedom
+corrections; 95% intervals use t inference with `G-1` degrees of freedom.
+The joint F test covers all observed pre-2022 interactions except FY2021
+(FY2017–2020 under the defaults). The code requires unique keys, exact label
+coverage, both groups, consecutive observed years, a complete PSC/year grid,
+finite outcomes in [0,1], an identified design with residual degrees of freedom,
+and nonsingular pre-period covariance. It never drops or fills missing outcomes.
+Standalone estimation checks the binary label format, not whether substantive
+human review actually occurred.
+
+Both models must pass before a new output directory is created. Outputs are
+`coefficients.csv` (annual interactions, SEs, intervals, p-values) and
+`summary.json` (sample/group counts, years, specification, joint tests, input
+hashes, and package versions). The coefficient CSV omits the reference year,
+fixed-effect estimates, and fitted values. Successful computation and pre-period
+tests do not establish causal identification; imbalanced clusters and baseline
+leader mean reversion remain interpretation limits.
+
+## Plot the saved results
+
+```bash
+.venv/bin/python code/plot_results.py --run-dir output/groups_13_14_20261102_173631
+```
+
+Required files are `regressions/summary.json`, `regressions/coefficients.csv`,
+`analysis_exposure.csv`, and `outcome_panel.csv`. The script checks coefficient
+year coverage, exposure-group counts against the summary, a full PSC/year panel,
+and outcome bounds. It reads those files rather than rerunning regressions;
+it does not check the analysis manifest's status or input hashes.
+
+- `event_study_coefficients.png` connects point estimates, adds saved 95%
+  confidence intervals, inserts an open zero marker for the FY2021 reference,
+  and shades FY2022. HHI is shown in HHI units; leader-share effects are formatted
+  as percentage points.
+- `pre_invasion_trends.png` shows equal-weight PSC group means through FY2021
+  for both outcomes. Leader share is formatted as a percent. These are raw group
+  averages, without regression adjustment or confidence intervals.
+
+Both PNGs use two panels and are saved at 240 dpi in `RUN_DIR/figures/` by
+default. `--output-dir` selects another directory. Existing matching PNGs are
+overwritten; no paper document or table is generated.
+
+## Optional identifier audits and parent reports
+
+These scripts are separate from both runners and never merge suppliers in the
+outcome data. They read saved raw ZIPs, using all transaction obligation signs.
+
+| Script | Inputs and behavior |
+|---|---|
+| `audit_parents.py` | Requires `--fy`, `--psc`, `--agency`. Prints parent missingness and one-to-many mapping flags; replaces `output/parent_review_candidates.csv` with observations for parent names associated with multiple parent UEIs. `--recipient` instead audits recipient UEI/name/CAGE fields and prints only. |
+| `build_parent_candidates.py` | Defaults to the pilot's years/PSCs/agency; accepts `--fy`, `--psc`, `--agency`, `--output`. Links profiles sharing any nonblank valid parent UEI, parent DUNS, normalized parent name, recipient UEI, or normalized recipient name, within the same field. Exports direct pairs, transitive component IDs, and flags for multiple parent identifiers/names. Existing output is refused. |
+| `group_parent_review.py` | Reads fixed path `output/parent_review_candidates.csv`; adds `parent_group` and `review_different_names` using equal normalized names or shared valid parent UEIs/DUNS. Preserves all rows/columns and refuses an existing `output/parent_review_grouped.csv`. No CLI path options. |
+
+Name normalization changes case, punctuation, `&` to `AND`, and spacing.
+There are no fuzzy scores, legal-suffix removal, or CAGE-based matching links.
+The raw-profile candidate builder excludes listed placeholder names and
+format-invalid identifiers from linking; the simpler review grouper applies its
+own name and identifier checks. Connected groups are review candidates, not
+verified historical ownership. First/last observed transaction dates are not
+ownership-effective dates. Neither audits nor matching resolve these questions.
+Both raw-data audit scripts use the fixed `data/raw/usaspending` root; unlike
+the downloader and cleaner, they do not accept `--raw-dir`.
+
+## Standalone paths and overwrite behavior
 
 | Script | Path options |
 |---|---|
 | Downloader | `--raw-dir` |
 | Cleaner | `--raw-dir`, `--output` |
 | Cleaning validation | `--raw-dir`, `--input` |
-| HHI and baseline-leader calculations | `--input`, `--output` |
-| Outcome-panel merge | `--concentration`, `--leaders`, `--output` |
+| Concentration and leader calculations | `--input`, `--output` |
+| Outcome merge | `--concentration`, `--leaders`, `--output` |
+| Catalog extractor | `--source`, `--output` |
+| Classifier | `--input`, `--prompt`, `--runs-dir` |
+| Exposure preparation | `--labels`, `--reviews`, `--output` |
+| Expanded runner | `--sample`, `--labels` or `--model-labels`, `--reviews`, `--raw-dir`, `--output-dir` |
 | Regression | `--panel`, `--labels`, `--output-dir` |
+| Plotter | `--run-dir`, `--output-dir` |
 
-Standalone outcome scripts retain their pilot defaults and can replace generated
-output CSVs. The expanded runner supplies separate paths and requires a new run
-directory. Neither runner starts classification or parent matching.
-Only `run_analysis.py --download` starts downloads; the default remains offline.
-
-## Rebuild the paper figures
-
-Use a completed expanded analysis run directory:
-
-```bash
-.venv/bin/python code/plot_results.py --run-dir output/groups_13_14_20261102_173631
-```
-
-The script connects the annual point estimates in `event_study_coefficients.png`
-and shows the saved 95% confidence intervals with lighter bars.
-It joins the saved outcome panel to the analysis
-exposure labels and plots equal-weight PSC group averages through FY2021 in
-`pre_invasion_trends.png`. Both figures cover recipient HHI and baseline leader
-share. The PNGs are written to the run's `figures/` subdirectory by default and
-can be regenerated there. Use `--output-dir` to write them elsewhere.
+Standalone cleaning/outcome scripts default to `data/derived/` and replace their
+output CSVs. Sample extraction, exposure preparation, regression, expanded runs,
+and parent-link/group reports preserve existing destinations by refusing them.
+The parent audit replaces its report, while the plotter replaces its PNGs.

@@ -1,17 +1,97 @@
 # Output
 
-Store generated figures, tables, and other results here. Do not edit generated output by hand.
+This directory holds expanded analysis runs, regression results, figures, and
+exploratory parent-identifier reports. Preserve generated files and record label
+or ownership decisions separately. Unlike `data/raw/` and `data/derived/`, this
+directory is not excluded by `.gitignore`; generated files are not automatically
+committed. The three local Group 13/14 run directories listed below were
+untracked when this documentation was updated.
 
-`run_analysis.py --output-dir ...` creates a new run directory with sample and
-reviewed-label snapshots, four outcome CSVs, a run manifest, and regression
-coefficients/summary. It refuses an existing directory and preserves partial
-results on failure. Expanded execution and regression verification are pending.
+## Expanded run files
 
-Full-sample cleaned obligations are retained in `recipient_psc_fy.csv`. The
-master runner records baseline-coverage eligibility for every requested PSC in
-`sample_coverage.csv` and writes separate `analysis_*` inputs for eligible codes.
-Outcome calculations and regressions use that subset, not the full sample.
+`code/run_analysis.py --output-dir NEW_DIRECTORY` refuses an existing directory.
+A successful run writes the following files; a partial run may contain only the
+files produced before it stopped.
 
-Parent-review and matching CSVs are exploratory reports, not verified ownership
-crosswalks. They are not used by the concentration or regression workflows.
-Record human decisions in separate input files rather than editing reports.
+| File | Contents |
+|---|---|
+| `sample.csv` | Byte-for-byte snapshot of the requested sample input. |
+| `model_labels.csv` | Model-label snapshot, only in `--model-labels` mode. |
+| `human_decisions.csv` | Review snapshot, only when `--reviews` is supplied. |
+| `reviewed_exposure.csv` | Snapshot of supplied binary labels, or newly prepared exposure retaining model/final labels and justifications. The filename alone does not establish human review of every row. |
+| `recipient_psc_fy.csv` | Full-sample positive obligations by recipient UEI, PSC, and FY. |
+| `sample_coverage.csv` | Every requested PSC, its `included` indicator, and semicolon-separated `missing_baseline_years`. |
+| `analysis_sample.csv` | Sample rows for PSCs with positive procurement in every FY2017–2021 baseline year. |
+| `analysis_exposure.csv` | Exposure rows for the eligible PSCs. |
+| `analysis_recipient_psc_fy.csv` | Cleaned recipient amounts for eligible PSCs. |
+| `psc_fy_concentration.csv` | Eligible-sample HHI, supplier count, and total positive obligations by PSC/FY. |
+| `baseline_leader_share.csv` | Eligible-sample fixed FY2017–2021 leader UEI and annual share. |
+| `outcome_panel.csv` | Concentration and leader outcomes joined on PSC/FY. |
+| `run_manifest.json` | Status, completed/current steps, timestamps, sample/eligible/excluded PSCs when available, years, agency, raw path, input hashes, eligibility rule, and Python version. |
+| `regressions/coefficients.csv` | Each outcome's non-reference-year interaction estimates, standard errors, 95% intervals, and p-values. |
+| `regressions/summary.json` | Sample/group counts, model settings, pre-period joint tests, input hashes, and package versions. |
+
+Eligibility preserves full-sample inputs and cleaned amounts while selecting
+separate analysis inputs. The runner requires both exposure groups before and
+after selection. Outcomes and regressions use recipient UEIs without
+corporate-parent consolidation. See [data/derived/README.md](../data/derived/README.md)
+for outcome definitions and [code/README.md](../code/README.md) for the model.
+
+Failures in the execution loop write `status: incomplete` and retain partial
+files; successful runs write `status: complete`. `current_step` is also present
+on success and identifies the last step, so it should be read with `status` and
+`completed_steps`. Preflight failures can occur before any run directory or
+manifest exists. The runner does not resume or overwrite an existing analysis
+run; choose a new destination after inspecting failures.
+
+## Saved local run status
+
+These descriptions come from the local manifests and CSVs, not a fresh pipeline
+execution. They do not imply these generated files are present in a Git clone.
+
+| Directory | Recorded status and available results |
+|---|---|
+| `groups_13_14/` | Incomplete at `download_usaspending.py`; label preparation and both calculation test suites completed. Input snapshots and prepared exposure are saved. |
+| `groups_13_14_20261102_170845/` | Incomplete at `calculate_baseline_leader.py`; the manifest records completion through full-sample concentration. Contains 7,751 recipient/PSC/FY rows and 342 concentration rows for 38 PSCs. It predates the successful run's eligibility step. |
+| `groups_13_14_20261102_173631/` | Complete through regressions, with input snapshots, full/eligible cleaned files, coverage report, outcomes, coefficients/summary, and two figures. |
+
+In the completed run, 38 requested PSCs become 31 baseline-eligible PSCs
+(25 high suitability and 6 low), covering FY2017–2025 and 279 observations per
+model. The full cleaned file has 7,751 rows; its eligible counterpart has 7,700.
+The coverage report excludes PSCs 1345, 1346, 1352, 1353, 1360, 1361, and 1365
+because each lacks positive procurement in at least one baseline year.
+The saved coefficient file has 16 rows: eight non-reference years for each of
+two outcomes. Model-format and coverage checks do not establish causal validity.
+
+## Figures
+
+Figures require a separate command; the analysis runner does not generate them:
+
+```bash
+.venv/bin/python code/plot_results.py --run-dir output/groups_13_14_20261102_173631
+```
+
+| Default path within a run | Plot |
+|---|---|
+| `figures/event_study_coefficients.png` | Annual HHI and leader-share interaction estimates, saved 95% PSC-clustered intervals, a zero reference marker for FY2021, and FY2022 shading. Leader-share effects are displayed in percentage points. |
+| `figures/pre_invasion_trends.png` | Equal-weight PSC averages by exposure group through FY2021 for HHI and leader share; no regression adjustment or confidence bands. |
+
+The plotter reads the saved regression summary/coefficients, eligible labels,
+and outcome panel; it does not re-estimate models. It saves two-panel PNGs at
+240 dpi, overwriting matching files. `--output-dir` selects another destination.
+No paper document, regression table, or ownership crosswalk is generated.
+
+## Exploratory parent reports
+
+| File | Producing script and meaning |
+|---|---|
+| `parent_review_candidates.csv` | `audit_parents.py`: observed parent-name/identifier/recipient/CAGE/year combinations for names associated with multiple parent UEIs. Regenerated on each parent-mode audit; recipient mode writes no report. |
+| `parent_link_candidates.csv` | `build_parent_candidates.py`: direct profile pairs linked by any exact valid identifier or normalized name, with candidate component IDs and conflict flags. Refuses an existing output. |
+| `parent_review_grouped.csv` | `group_parent_review.py`: all parent-review rows/columns plus `parent_group` and `review_different_names`. Refuses an existing output. |
+
+These are matching-based review reports, not verified historical ownership or
+supplier assignments. Matching uses exact identifiers and normalized names,
+without fuzzy scores or CAGE-based links. Connected components can contain
+transitive links. Observed transaction-date ranges are not ownership dates.
+None of these reports enters the concentration, leader-share, or regression
+workflow.

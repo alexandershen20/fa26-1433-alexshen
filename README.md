@@ -1,118 +1,150 @@
 # U.S. defense procurement concentration after the invasion of Ukraine
 
-This project asks whether DoD procurement concentration changed differently after
-February 2022 in product categories with greater pre-invasion suitability for
-Ukraine's military needs, relative to credible lower-suitability comparisons.
+This project studies whether Department of Defense (DoD) procurement concentration
+changed differently after February 2022 across product categories with different
+pre-invasion suitability for Ukraine's military needs. The code downloads
+USAspending contract transactions, builds recipient-level concentration measures,
+prepares suitability labels, estimates annual exposure-by-year regressions, and
+plots the saved results.
 
-## Current pilot
+## What the code measures
 
-The implemented pilot covers FY2017–2025 and PSCs 1305, 1310, and 1315. It uses
-USAspending prime-contract transactions with awarding-agency Department of Defense
-filters. Fiscal years run from October 1 through September 30, based on
-`action_date`.
+The unit of analysis is a four-character Product and Service Code (PSC) by fiscal
+year. The original pilot uses PSCs 1305, 1310, and 1315 over FY2017–2025. The
+expanded workflow reads its PSC sample from a CSV and defaults to the same years
+and awarding-agency DoD filter. A funding-agency DoD filter is also available.
+Fiscal years use `action_date`, with October 1 starting the next fiscal year.
 
-Suppliers are identified by **recipient UEI**, keeping different UEIs separate
-even when names or CAGE codes match. Exploratory parent-matching reports are
-not applied to the outcomes, which measure recipient-entity concentration,
-not corporate-group concentration.
+The cleaner reads prime-contract transaction CSVs from the downloaded ZIPs and
+sums only positive `federal_action_obligation` values. Zero and negative
+transactions remain in the unchanged raw files but do not enter the measures.
+These are positive transaction obligations, not net obligations or expenditures.
+Suppliers are identified by recipient UEI; different UEIs remain separate even
+when names or CAGE codes match.
 
-The outcome panel contains:
+| Outcome | Calculation |
+|---|---|
+| Recipient HHI | Sum of squared recipient shares of positive obligations within a PSC/year, on the 0–1 scale. |
+| Supplier count | Number of recipient UEIs with positive obligations within a PSC/year. |
+| Positive obligations | Total positive transaction obligations within a PSC/year. |
+| Baseline-leader procurement share | Annual share of the fixed recipient with the largest pooled positive obligations in FY2017–2021 within that PSC. |
 
-- HHI: the sum of squared recipient shares of positive transaction obligations,
-  on the fractional 0–1 scale.
-- Supplier count: recipients with positive obligations in each PSC/fiscal year.
-- Total positive transaction obligations.
-- Baseline-leader procurement share: the annual share of the fixed recipient
-  with the largest pooled positive obligations in FY2017–2021, separately by PSC.
+A PSC/year with no positive obligations has zero supplier count and total, and
+blank HHI and leader share. Missing baseline spending or an exact tie for the
+baseline leader stops leader calculation. The expanded runner first restricts
+analysis to PSCs with positive procurement in **every** FY2017–2021 baseline
+year, preserving full-sample inputs and recording exclusions. Regressions stop
+on undefined outcomes rather than dropping observations or filling values.
 
-Zero and negative obligations are excluded from these measures but remain in
-the unchanged raw downloads. HHI and baseline-leader procurement share are
-undefined when a PSC/fiscal year has no positive obligations. Exact baseline
-ties stop the leader calculation.
+## Suitability and regression
 
-The pilot workflow has successfully rebuilt a 27-row PSC-by-fiscal-year outcome
-panel. Cleaning totals reconcile to positive raw obligations, and the HHI and
-baseline-leader tests also passed after the expanded-path changes. The revised
-three-category EDSL classifier completed all 38 approved Group 13/14 PSCs.
-The two Needs-review cases received recorded human decisions; random-sample
-human validation was skipped. Label preparation, the expanded runner, and
-regression estimation remain execution-unverified. Classification labels do not
-establish a credible causal comparison design. The three-PSC pilot does not
-support substantive clustered inference.
+`build_psc_inputs.py` extracts titles and definitions from the saved October 2020
+PSC workbook. `classify_exposure.py` uses those descriptions and the
+[classification rubric](code/prompts/classify_exposure.md) to ask an EDSL survey
+for a suitability label and justification. The rubric asks for a pre-February
+2022 assessment and prohibits using subsequent transfers or procurement outcomes;
+the code validates the response format but does not independently verify
+compliance with that historical reasoning rule.
 
-## Reproducing the project
+`prepare_exposure.py` applies separately recorded human decisions, requires all
+`Needs review` cases to be resolved, and maps High suitability to `exposed=1`
+and Low suitability to `exposed=0`. It preserves model and review justifications.
+Model High/Low labels can pass through without human review.
 
-Use Python 3.12 in the project's `.venv`. Procurement processing uses the
-standard library; classification requires EDSL and regression requires NumPy,
-pandas, and statsmodels. Direct dependency versions are in `requirements.txt`.
-Commands below are documentation, not authorization to install, download, or
-execute. Obtain separate approval under the project's working preferences.
-Run commands from the repository root.
+`run_regressions.py` fits separate, unweighted OLS models for HHI and
+baseline-leader share. Each includes PSC and fiscal-year fixed effects and
+exposure-by-year interactions relative to FY2021. FY2022 is retained as a
+transition-year coefficient. Inference uses PSC-clustered standard errors with
+finite-sample correction, 95% t intervals, and a joint test of the non-reference
+pre-2022 interactions. Supplier counts and obligations are saved descriptives,
+not dependent variables in these regressions.
 
-First, obtain the raw pilot downloads (requires internet access):
+Suitability labels and successful estimation do not establish a credible causal
+comparison. Small or imbalanced exposure groups can make inference unreliable;
+a pre-period test does not prove parallel trends. Selecting a baseline leader
+can also introduce mean reversion. Parent-matching scripts generate review
+reports only; no corporate-parent consolidation enters the outcomes.
+
+## Saved local results
+
+The local files inspected for this documentation contain a 27-row pilot outcome
+panel and a completed expanded run at
+`output/groups_13_14_20261102_173631/`. That run's manifest records completion of
+cleaning validation, outcome construction, and regressions. Its saved sample
+contains 38 Group 13/14 PSCs, of which 31 meet baseline coverage: 25 high and
+6 low suitability PSCs, producing 279 PSC/year observations per model. Two
+recorded human decisions resolve the model's Needs-review cases.
+
+The expanded run also has coefficient and pre-invasion trend figures. Two other
+local expanded run directories have incomplete manifests; see
+[output/README.md](output/README.md). These run directories were untracked when
+this documentation was updated. Raw data, derived data, and classification runs
+are ignored by Git except for their READMEs, so a clone does not contain all
+inputs or results. Saved completion records describe earlier runs, not a fresh
+execution of the entire pipeline.
+
+## Running the workflows
+
+Run commands from the repository root. The project documents Python 3.12 and
+pins direct dependencies in [requirements.txt](requirements.txt). Procurement
+processing uses the standard library; classification additionally uses EDSL,
+regressions use NumPy/pandas/statsmodels, and plotting uses pandas/Matplotlib.
+The examples assume a prepared `.venv` with the needed dependencies.
+
+For the fixed pilot, obtain the exact combined-PSC downloads, then rebuild the
+four derived CSVs:
 
 ```bash
 .venv/bin/python code/download_usaspending.py --fy 2017 2018 2019 2020 2021 2022 2023 2024 2025 --psc 1305 1310 1315 --agency awarding
-```
-
-Then rebuild the outcomes from the saved downloads:
-
-```bash
 .venv/bin/python code/run_pilot.py
 ```
 
-The runner executes the HHI and baseline-leader tests, cleaning, cleaning
-validation, outcome calculations, and panel merge. It stops on failure and
-replaces four CSVs in `data/derived/`, ending with `outcome_panel.csv`. It does
-not download data or run regressions. Raw and derived data are ignored by Git.
-The downloader reuses completed ZIPs; a new download reflects the source data
-available at retrieval and may differ from an earlier download.
+The downloader contacts USAspending and reuses checked saved ZIPs. The pilot
+runner runs the two calculation test suites, cleaning, validation, concentration,
+leader shares, and panel merge. It replaces its four files in `data/derived/`;
+it does not classify PSCs or estimate regressions.
 
-## Expanded analysis
-
-Prepare a sample CSV (`psc,title,definition`), saved downloads for that exact
-sample, model classifications, and any human decisions. Then one command
-prepares binary exposure and rebuilds outcomes and regressions in a new directory:
+For an expanded sample, prepare a sample CSV and labels first. Then use a **new**
+output directory:
 
 ```bash
-.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/groups_13_14
+.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_CLASSIFICATION_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/new_analysis_run
 ```
 
-Replace `PATH_TO_RUN` with the selected saved classification run directory.
-An already-prepared binary file can be supplied with `--labels` instead.
-Add `--download` to obtain/reuse procurement downloads within the same run;
-otherwise they must already exist. The runner defaults to FY2017–2025 and
-awarding-agency DoD. It makes no model calls,
-does not apply parent consolidation, and never overwrites an existing run
-directory. Following full-sample cleaning, it applies the approved rule requiring
-positive procurement in every FY2017–2021 baseline year, retaining all original
-inputs and recording exclusions in `sample_coverage.csv`. This eligibility rule
-was chosen after inspecting initial coverage. Outcomes and regressions use
-separate eligible-sample files. Both exposure groups remain required; later
-undefined outcomes stop analysis. Eligibility does not establish valid causal
-comparisons or resolve remaining research decisions.
+Replace the classification path with the selected saved run. Alternatively,
+supply `--labels BINARY_EXPOSURE.csv` instead of `--model-labels`/`--reviews`.
+Add `--download` to fetch/reuse the exact sample's procurement downloads; without
+it, matching downloads and request records must already exist. The runner never
+starts classification or makes human label decisions, and refuses an existing
+output directory. Figures are a separate step:
 
-See [code/README.md](code/README.md) for preparation steps, manual-review format,
-script options, and output files. No expanded analysis results have been produced.
+```bash
+.venv/bin/python code/plot_results.py --run-dir output/new_analysis_run
+```
+
+See [code/README.md](code/README.md) for every script, input requirements,
+execution order, regression details, and failure behavior.
 
 ## Repository structure
 
-| Directory | Purpose |
+| Location | Contents |
 |---|---|
-| `code/` | Scripts used to acquire, clean, analyze, and visualize data |
-| `data/raw/` | Original source data; ignored by Git unless explicitly allowed |
-| `data/derived/` | Data created by the project's code; ignored by Git unless explicitly allowed |
-| `output/` | Generated figures, tables, and other results |
-| `paper/` | Paper source files and rendered drafts |
+| [code/](code/README.md) | Acquisition, classification, cleaning, analysis, plotting, identifier audits, and two calculation test suites. |
+| [data/raw/](data/raw/README.md) | Saved USAspending ZIPs/request records, PSC catalog, and background material; data ignored by Git. |
+| [data/derived/](data/derived/README.md) | Pilot outputs, sample definitions, human decisions, and saved classification runs; data ignored by Git. |
+| [output/](output/README.md) | Expanded analysis runs, regression results, figures, and exploratory parent reports. |
+| [paper/](paper/README.md) | Directory reserved for paper sources and drafts. |
+| `.github/ISSUE_TEMPLATE/` | Meeting-preparation and project-decision templates. |
+| `git-practice.md` | Git practice notes, separate from the analysis. |
 
 ## Working practices
 
-- Keep the `main` branch in a usable state.
-- Use GitHub issues to record consequential tasks, questions, and decisions.
-- Use short-lived branches to test important alternatives, then record the conclusion in the related issue.
-- Commit small, coherent changes with descriptive messages.
-- Never commit passwords, API keys, restricted data, or personally identifiable information.
-- Update this README whenever the reproduction steps or directory structure change.
+Keep `main` usable, make small coherent commits, and record consequential tasks
+and decisions in GitHub issues. Preserve original downloads and model outputs;
+record human decisions in separate input files. Never commit passwords, API
+keys, restricted data, or personally identifiable information. Update the
+READMEs when code behavior or reproduction steps change.
 
 ## Paper outline
-- https://docs.google.com/document/d/1nwOk9izx_HROC2wguDIaehclQkI1D8yZ4E9OECGE9R4/edit?usp=sharing
+
+[Google Docs outline](https://docs.google.com/document/d/1nwOk9izx_HROC2wguDIaehclQkI1D8yZ4E9OECGE9R4/edit?usp=sharing)

@@ -1,67 +1,103 @@
 # Derived data
 
-This directory contains generated data for the FY2017–2025 pilot covering
-PSCs 1305, 1310, and 1315 with awarding-agency DoD filters. CSV files are ignored
-by Git and should be regenerated rather than edited by hand.
+This directory contains pilot outcome CSVs, selected PSC descriptions,
+recorded human suitability decisions, and saved classification runs. Its contents
+are ignored by Git except this README. Generated outputs should be rebuilt from
+inputs; record human decisions in separate input files rather than editing model
+results. Expanded analysis outcomes are written to the runner's selected
+`--output-dir`, usually under `output/`.
 
-## Files
+## Pilot outcome files
+
+The fixed pilot covers FY2017–2025, PSCs 1305/1310/1315, and awarding-agency DoD.
 
 | File | Unit | Columns |
 |---|---|---|
 | `recipient_psc_fy.csv` | Recipient UEI × PSC × fiscal year | `recipient_uei`, `psc`, `fiscal_year`, `positive_obligations` |
 | `psc_fy_concentration.csv` | PSC × fiscal year | `psc`, `fiscal_year`, `recipient_hhi`, `supplier_count`, `positive_obligations` |
 | `baseline_leader_share.csv` | PSC × fiscal year | `psc`, `fiscal_year`, `baseline_leader_uei`, `baseline_leader_procurement_share` |
-| `outcome_panel.csv` | PSC × fiscal year | All columns from the concentration and baseline-leader files, joined on `psc` and `fiscal_year` |
+| `outcome_panel.csv` | PSC × fiscal year | Concentration columns plus `baseline_leader_uei` and `baseline_leader_procurement_share`, joined on PSC/FY. |
 
-## Measurement
+`positive_obligations` sums strictly positive prime-contract transaction
+`federal_action_obligation` values in nominal dollars. Zero/negative values
+remain in raw ZIPs but do not enter the sums. Fiscal year comes from
+`action_date`, with October 1 beginning the next FY. Different recipient UEIs
+remain separate; no parent consolidation is applied.
 
-- `positive_obligations` sums positive `federal_action_obligation` values from
-  prime-contract transactions, in nominal U.S. dollars. Zero and negative
-  transactions remain in the raw downloads but do not enter these sums.
-- Fiscal year derives from `action_date`; October 1 begins the next fiscal year.
-- Different recipient UEIs remain separate suppliers. No corporate-parent
-  consolidation is applied.
-- `recipient_hhi` is the sum of squared recipient shares of positive obligations,
-  on the fractional 0–1 scale.
-- `supplier_count` counts recipients with positive obligations in each PSC/year.
-- `baseline_leader_uei` identifies the recipient with the largest pooled positive
-  obligations in FY2017–2021 within its PSC. It stays fixed across years;
-  exact baseline ties stop the calculation.
-- `baseline_leader_procurement_share` is that fixed recipient's annual share of
-  the PSC's positive obligations, on the 0–1 scale. It is zero when the leader
-  receives no positive obligations but the PSC total is positive.
+HHI is the sum of squared recipient shares on the fractional 0–1 scale.
+Supplier count includes only recipients with positive obligations in that
+PSC/year. Each PSC's baseline leader has the largest pooled positive obligations
+in FY2017–2021 and stays fixed in later years. Its annual share is zero when it
+receives no positive obligations but the PSC total is positive.
 
-The recipient file includes only groups with positive obligations. The outcome
-files include every requested PSC/year combination: where total positive
-obligations are zero, supplier count is zero and HHI and baseline-leader share
-are blank (undefined). A PSC with no positive baseline obligations cannot have
-a baseline leader; the leader script stops rather than assigning one.
+The recipient file includes only positive aggregate groups. Outcome files
+include all requested PSC/year combinations. With no positive procurement,
+total/count are zero and HHI/leader share are blank. Leader selection stops on
+no positive baseline obligations or an exact tie; it never breaks ties arbitrarily.
 
-## Regeneration
-
-With the raw pilot downloads saved, run from the repository root:
+With the exact pilot downloads saved, rebuild from the repository root:
 
 ```bash
 .venv/bin/python code/run_pilot.py
 ```
 
-This runs the calculation tests, cleaning, total validation, outcome calculations,
-and merge. It replaces all four CSVs and stops on failure. Raw files are unchanged.
-The successfully rebuilt pilot contains 615 recipient/PSC/year rows and 27
-PSC/year outcome rows.
+The runner tests the two calculation functions, cleans, reconciles PSC/year
+totals to raw positive obligations, calculates outcomes, and merges the panel.
+It replaces all four CSVs, stops at the first failed step, and leaves raw inputs
+unchanged. The inspected local pilot has 615 recipient/PSC/year rows and 27
+PSC/year outcome rows. These counts describe saved files, not a new run.
 
-## Classification and expansion
+## Sample and classification inputs
 
-`build_psc_inputs.py` writes selected PSCs as `psc,title,definition`; use a new
-`--output` to preserve the pilot inputs. `classify_exposure.py --input ...` reads
-that file and saves versioned runs under `exposure_runs/` unless `--runs-dir`
-is supplied. Its three-category labels require separate human decisions for
-Needs-review cases before `prepare_exposure.py` can export binary exposure.
+| Local file | Role |
+|---|---|
+| `psc_classification_inputs.csv` | Three-PSC pilot descriptions; default output of `build_psc_inputs.py` and default input of `classify_exposure.py`. |
+| `groups_13_14.csv` | Expanded sample descriptions: 38 four-character PSCs selected from groups 13 and 14. |
+| `groups_13_14_human_decisions.csv` | Two recorded High/Low decisions and justifications for the expanded sample's Needs-review cases. |
 
-`run_analysis.py` takes the selected sample and binary labels explicitly and
-writes its four outcome files to a new `--output-dir`, not these pilot defaults.
-Regression outputs are in that directory's `regressions/` subdirectory.
-See `code/README.md` for the full preparation and analysis sequence.
+Description files use `psc,title,definition`. `build_psc_inputs.py` extracts
+them from the saved catalog with `--psc`, `--groups`, or `--all`; it refuses an
+existing output. Human decision files require `psc,suitability,justification`.
+The code accepts recorded decisions but cannot verify the review process.
 
-The expanded runner, revised classifier, and regression estimator remain
-execution-unverified. No expanded outcome panel or regression results exist yet.
+## Saved classification runs
+
+`classify_exposure.py` stores versioned runs under `exposure_runs/<hash>/` unless
+`--runs-dir` selects another root. A run preserves input/prompt snapshots,
+settings and timestamps in `manifest.json`, and `cache.json`; successful runs
+also have `results.json` and `labels.csv`. The current label format is
+`psc,suitability,justification`, with High suitability, Low suitability, or
+Needs review. Completed matching runs are reused; incomplete runs stop rather
+than automatically issuing another paid attempt.
+
+Local history includes an earlier incomplete three-PSC run, an older completed
+binary-label pilot run, and a completed current-format 38-PSC run. The latter
+has 27 High, 9 Low, and 2 Needs-review model labels. Older binary model labels
+are not valid input to the current three-category preparation mode.
+
+`prepare_exposure.py` applies separately recorded decisions, requires all
+Needs-review cases to be resolved, and writes a new binary CSV with columns:
+
+```text
+psc,exposed,model_suitability,final_suitability,model_justification,review_justification
+```
+
+High maps to 1, Low to 0. Model High/Low rows need not have human decisions;
+no random review sample or agreement statistic is generated. For the saved
+expanded sample, the two decisions produce 29 high and 9 low labels before
+procurement-coverage filtering.
+
+## Expanded analysis outputs
+
+`run_analysis.py` takes an explicit sample plus either binary `--labels` or
+`--model-labels` with optional `--reviews`. It snapshots these inputs in a new
+output directory, cleans the full sample, then retains PSCs with positive
+procurement in every FY2017–2021 baseline year. It writes `sample_coverage.csv`
+and separate `analysis_*` inputs, preserving the full sample and labels.
+Concentration, leader shares, the panel, and regressions use only that eligible
+sample. Both exposure groups must remain; undefined regression outcomes stop
+the run. The fixed pilot runner does not apply this eligibility filter.
+
+A local completed expanded run contains 31 eligible PSCs and 279 PSC/year
+observations per model. See [output/README.md](../../output/README.md) for its
+files and saved status, and [code/README.md](../../code/README.md) for commands.

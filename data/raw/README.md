@@ -1,48 +1,85 @@
 # Raw data
 
-Store original, unmodified source data here. These files are ignored by Git by default. Document each source, access date, and any instructions needed to obtain the data.
+This directory holds original source files. `.gitignore` excludes its contents
+except this README. Preserve the files separately from Git if exact replication
+is required. The analysis scripts read saved inputs without modifying them.
 
-## USAspending pilot
-Source: https://www.spending.gov/
+## USAspending transaction downloads
 
-Pilot downloads FY2017-2025 data of PSCs 1305, 1310, and 1315
+`code/download_usaspending.py` contacts `https://api.usaspending.gov` using the
+transaction-download and download-status endpoints. Its request specifies:
 
-Download filter:
-- Awarding agency from Depertment of Defense
-- Prime contract award types A/B/C/D
-- Transaction dates within fiscal year (Oct. 1 - Sept. 30)
-- No obligation sign filter, positive, zero, and negative transactions retained
+- Department of Defense as either awarding or funding toptier agency, selected
+  explicitly with `--agency`.
+- Prime-contract award types A/B/C/D.
+- An explicit list of four-character PSCs.
+- `action_date` between October 1 of the prior calendar year and September 30
+  of the selected fiscal year.
+- CSV format, with no obligation-sign filter.
 
-Run from repository root:
+For the original three-PSC pilot, run from the repository root:
 
-'''bash
+```bash
 .venv/bin/python code/download_usaspending.py --fy 2017 2018 2019 2020 2021 2022 2023 2024 2025 --psc 1305 1310 1315 --agency awarding
-'''
+```
 
-For each FY, the download saves:
+For each year, the downloader saves files under the default
+`data/raw/usaspending/` root:
 
-'''text
-data/raw/usaspending/fy[2017]_awarding_1305-1310-1315/
+```text
+fy2017_awarding_1305-1310-1315/
     download.zip
     request.json
-'''
+```
 
-The ZIPs can contain both prime-transaction and subaward CSVs. The cleaning
-script reads only prime-transaction CSVs. It uses `federal_action_obligation`,
-not cumulative award obligations.
+Folder PSCs are uppercased, deduplicated, and sorted. Expanded-sample folder
+names contain the entire selected code list, not just the group prefixes.
+`--raw-dir` selects another root. `run_analysis.py --download` invokes the same
+downloader using the sample CSV's codes, selected years, agency, and raw root.
 
-The analysis reads only the combined-PSC folders selected by its arguments.
-Do not combine these with overlapping single-PSC downloads or separate
-funding-agency extracts.
+`request.json` records the request payload and returned job file name/URL.
+An existing record must match the requested filters. Completed ZIPs are reused
+after checking that a CSV exists and archive integrity passes. A new transfer
+uses `download.zip.part` and is renamed only after checks pass. Interrupted
+transfers restart; saved jobs and completed years are reused on rerun. A corrupt
+existing ZIP stops execution rather than being silently replaced.
 
-## Reuse and limitations
+ZIP integrity does not validate source coverage. Cleaning separately checks
+transaction keys, recipient UEIs, PSCs, dates, and amounts. The ZIP may contain
+prime-transaction and subaward CSVs; the cleaner reads only CSV members whose
+names contain `PrimeTransactions`. It uses `federal_action_obligation`, not
+cumulative award obligations. Positive, zero, and negative transactions remain
+in the raw download; only positive values enter the analysis sums.
 
-Downloader checks and resuses completed zips. Transfers that are interrupted will restart when the command is rerun.
+Do not combine overlapping pilot/expanded or awarding/funding extracts.
+The scripts read the exact combined-PSC folder for each selected year.
+USAspending records can be revised, so a later live download may differ from
+these saved inputs. The locally inspected raw transaction folders contain the
+38-PSC Group 13/14 extracts for FY2017–2025; the pilot runner still requires
+its separate three-PSC folders to be present or downloaded.
 
-USAspending records may be revised. Repeating a live download later may produce different data. Retian original zips seperately from git for exact replication.
+## PSC catalog
 
-## Other source material
+`code/build_psc_inputs.py` defaults to `data/raw/psc_october_2020.xlsx`. Its
+source docstring records this URL:
 
-1. UKRAINE-INFOGRAPHIC-15JAN2024, 10-06-2026, go to https://www.war.gov/News/Releases/Release/Article/3675738/infographic-ukraine-security-assistance-contract-actions-industrial-base-invest/ and access the first link
+[October 2020 PSC workbook](https://www.acquisition.gov/sites/default/files/manual/PSC%20October%202020.xlsx)
 
-    - Infographic is background material and not used to assign pilot's exposure labels.
+The script docstring records download/inspection on October 28, 2026 and an
+original SHA-256 of
+`54ec6260ddb3553cb5d0cc579fe7072f7e7b503bb9a0c6a7364c484a9ffd1459`.
+The extractor prints the hash of the file it actually reads; it does not enforce
+that original hash. It reads the named `PSC as of 10-30-2020` sheet, expects the
+specific A:H header layout, and selects entries active on October 30, 2020.
+It does not download the workbook. Use `--source` for a saved workbook with the
+same layout. See [code/README.md](../../code/README.md) for selection options.
+
+## Background material
+
+`UKRAINE-INFOGRAPHIC-15JAN2024.pdf` is saved background material. The previous
+source note identifies the first attachment at this
+[DoD release](https://www.war.gov/News/Releases/Release/Article/3675738/infographic-ukraine-security-assistance-contract-actions-industrial-base-invest/)
+and records an access date of `10-06-2026` (format unspecified in that note).
+No Python script in this repository reads this PDF or uses it to assign
+suitability labels. The classifier uses the selected PSC descriptions and its
+prompt instead.
