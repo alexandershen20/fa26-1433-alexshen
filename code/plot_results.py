@@ -40,7 +40,8 @@ def plot_coefficients(coefficients, years, reference, transition, cluster_count)
     fig, axes = make_figure(
         "Event-study coefficients",
         f"Change in the high-minus-low suitability gap relative to FY{reference}",
-        years, ("Change in HHI", "Change in share"), share_unit=" pp",
+        years, (r"Estimated $\beta_t$ (HHI units)", r"Estimated $\beta_t$ (percentage points)"),
+        share_unit=" pp",
     )
     for ax, outcome in zip(axes, OUTCOMES):
         estimates = coefficients.loc[outcome]

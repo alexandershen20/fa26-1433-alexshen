@@ -10,12 +10,16 @@ Reviewed labels require the same PSCs and exposed=0/1, with both groups present.
 Alternatively supply --model-labels and optional --reviews. Recorded decisions
 are validated before processing; unresolved Needs review cases stop the run.
 Defaults: FY2017-2025, awarding-agency DoD, recipient-UEI suppliers.
-Requires completed downloader ZIPs and request.json records for the exact sample.
-No downloads, model calls, label decisions, or corporate-parent consolidation.
+Requires completed downloader ZIPs and request.json records for the exact sample,
+unless --download is supplied to fetch/reuse them within this workflow.
+No model calls, label decisions, or corporate-parent consolidation.
 
 All generated files and input snapshots go into a new output directory. Existing
 pilot outputs are unchanged. Stops on the first failure and preserves the partial
-run with its status. Never fills undefined outcomes or silently drops categories.
+run with its status. Analysis eligibility requires positive procurement in every
+FY2017-2021 baseline year. All requested data/labels are retained; exclusions are
+recorded in sample_coverage.csv. Never fills undefined outcomes or silently drops
+additional categories.
 """
 
 import argparse
@@ -33,6 +37,7 @@ from prepare_exposure import prepare_labels
 
 
 ROOT = Path(__file__).resolve().parents[1]
+BASELINE_YEARS = set(range(2017, 2022))
 
 
 def read_codes(path):
@@ -49,6 +54,56 @@ def read_codes(path):
     return content, rows, sorted(codes)
 
 
+def validate_downloads(raw, years, codes, agency):
+    """Confirm saved requests match the exact sample before cleaning."""
+    for year in years:
+        folder = raw / f"fy{year}_{agency}_{'-'.join(codes)}"
+        if not (folder / "download.zip").is_file():
+            raise ValueError(f"Missing saved download: {folder / 'download.zip'}; use --download to obtain it")
+        request = json.loads((folder / "request.json").read_text(encoding="utf-8"))["request"]
+        expected = {
+            "filters": {"award_type_codes": ["A", "B", "C", "D"], "psc_codes": codes,
+                        "time_period": [{"start_date": f"{year - 1}-10-01", "end_date": f"{year}-09-30",
+                                         "date_type": "action_date"}],
+                        "agencies": [{"type": agency, "tier": "toptier", "name": "Department of Defense"}]},
+            "file_format": "csv",
+        }
+        if request != expected:
+            raise ValueError(f"{folder}: saved download request differs from selected sample")
+
+
+def select_analysis_sample(output, codes):
+    """Select on baseline coverage only, after cleaned positive amounts validate."""
+    with (output / "recipient_psc_fy.csv").open(encoding="utf-8", newline="") as source:
+        baseline = {(row["psc"], int(row["fiscal_year"])) for row in csv.DictReader(source)
+                    if int(row["fiscal_year"]) in BASELINE_YEARS}
+    missing = {code: sorted(year for year in BASELINE_YEARS if (code, year) not in baseline)
+               for code in codes}
+    eligible = [code for code in codes if not missing[code]]
+    with (output / "sample_coverage.csv").open("x", encoding="utf-8", newline="") as target:
+        writer = csv.DictWriter(target, fieldnames=["psc", "included", "missing_baseline_years"])
+        writer.writeheader()
+        writer.writerows({"psc": code, "included": int(code in eligible),
+                          "missing_baseline_years": ";".join(map(str, missing[code]))} for code in codes)
+    if not eligible:
+        raise ValueError("No PSC has positive procurement in every baseline year; see sample_coverage.csv")
+    for original, selected in [("sample.csv", "analysis_sample.csv"),
+                               ("reviewed_exposure.csv", "analysis_exposure.csv"),
+                               ("recipient_psc_fy.csv", "analysis_recipient_psc_fy.csv")]:
+        with (output / original).open(encoding="utf-8-sig", newline="") as source:
+            reader = csv.DictReader(source)
+            with (output / selected).open("x", encoding="utf-8", newline="") as target:
+                writer = csv.DictWriter(target, fieldnames=reader.fieldnames)
+                writer.writeheader()
+                writer.writerows(row for row in reader if row["psc"] in eligible)
+    _, labels, _ = read_codes(output / "analysis_exposure.csv")
+    if {row["exposed"] for row in labels} != {"0", "1"}:
+        raise ValueError("Baseline-eligible sample lacks both exposure groups; see sample_coverage.csv")
+    print(f"Baseline coverage: {len(eligible)} PSCs included; {len(codes) - len(eligible)} excluded.")
+    print("Exclusions recorded in sample_coverage.csv; full inputs and cleaned data retained.")
+    return eligible
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run sample-driven outcome construction and regressions")
     parser.add_argument("--sample", type=Path, required=True)
@@ -58,6 +113,7 @@ def main():
     parser.add_argument("--reviews", type=Path, help="Human decisions to apply with --model-labels")
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for this run")
     parser.add_argument("--raw-dir", type=Path, default=ROOT / "data/raw/usaspending")
+    parser.add_argument("--download", action="store_true", help="Fetch/reuse the exact sample's USAspending downloads")
     parser.add_argument("--fy", type=int, nargs="+", default=list(range(2017, 2026)))
     parser.add_argument("--agency", choices=["awarding", "funding"], default="awarding")
     args = parser.parse_args()
@@ -89,21 +145,8 @@ def main():
     if set(exposure) != {"0", "1"}:
         raise ValueError("Both exposure groups are required; suitability labels alone cannot be used")
 
-    # Confirm the saved request matches the agency, dates, and complete PSC list.
-    for year in years:
-        folder = raw / f"fy{year}_{args.agency}_{'-'.join(codes)}"
-        if not (folder / "download.zip").is_file():
-            raise ValueError(f"Missing saved download: {folder / 'download.zip'}")
-        request = json.loads((folder / "request.json").read_text(encoding="utf-8"))["request"]
-        expected = {
-            "filters": {"award_type_codes": ["A", "B", "C", "D"], "psc_codes": codes,
-                        "time_period": [{"start_date": f"{year - 1}-10-01", "end_date": f"{year}-09-30",
-                                         "date_type": "action_date"}],
-                        "agencies": [{"type": args.agency, "tier": "toptier", "name": "Department of Defense"}]},
-            "file_format": "csv",
-        }
-        if request != expected:
-            raise ValueError(f"{folder}: saved download request differs from selected sample")
+    if not args.download:
+        validate_downloads(raw, years, codes, args.agency)
 
     sample_args = ["--fy", *map(str, years), "--psc", *codes]
     raw_args = ["--agency", args.agency, "--raw-dir", raw]
@@ -116,12 +159,10 @@ def main():
         ("test_baseline_leader.py", []),
         ("clean_usaspending.py", sample_args + raw_args + ["--output", recipient]),
         ("validate_cleaning.py", sample_args + raw_args + ["--input", recipient]),
-        ("calculate_concentration.py", sample_args + ["--input", recipient, "--output", concentration]),
-        ("calculate_baseline_leader.py", sample_args + ["--input", recipient, "--output", leaders]),
-        ("build_outcome_panel.py", ["--concentration", concentration, "--leaders", leaders, "--output", panel]),
-        ("run_regressions.py", ["--panel", panel, "--labels", output / "reviewed_exposure.csv",
-                                "--output-dir", output / "regressions"]),
+        ("select_analysis_sample", []),
     ]
+    if args.download:
+        steps.insert(2, ("download_usaspending.py", sample_args + raw_args))
     if args.model_labels:
         prepare_args = ["--labels", output / "model_labels.csv", "--output", output / "reviewed_exposure.csv"]
         if args.reviews:
@@ -130,7 +171,8 @@ def main():
     manifest = {
         "status": "started", "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "pscs": codes, "fiscal_years": years, "agency": args.agency,
-        "supplier_definition": "recipient_uei", "raw_dir": str(raw),
+        "supplier_definition": "recipient_uei", "raw_dir": str(raw), "download_requested": args.download,
+        "eligibility_rule": "Positive procurement in each FY2017-2021 baseline year",
         "inputs": {name: {"path": str(path.resolve()), "sha256": hashlib.sha256(content).hexdigest()}
                    for name, (path, content, snapshot) in sources.items()},
         "python": sys.version, "completed_steps": [],
@@ -138,12 +180,30 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     for path, content, snapshot in sources.values():
         (output / snapshot).write_bytes(content)
+    total_steps = len(steps) + 4
     try:
         for number, (script, arguments) in enumerate(steps, 1):
             manifest["current_step"] = script
-            print(f"[{number}/{len(steps)}] {script}", flush=True)
+            print(f"[{number}/{total_steps}] {script}", flush=True)
+            if script == "select_analysis_sample":
+                eligible = select_analysis_sample(output, codes)
+                manifest["analysis_pscs"] = eligible
+                manifest["excluded_pscs"] = sorted(set(codes) - set(eligible))
+                analysis_args = ["--fy", *map(str, years), "--psc", *eligible]
+                analysis_recipient = output / "analysis_recipient_psc_fy.csv"
+                steps.extend([
+                    ("calculate_concentration.py", analysis_args + ["--input", analysis_recipient, "--output", concentration]),
+                    ("calculate_baseline_leader.py", analysis_args + ["--input", analysis_recipient, "--output", leaders]),
+                    ("build_outcome_panel.py", ["--concentration", concentration, "--leaders", leaders, "--output", panel]),
+                    ("run_regressions.py", ["--panel", panel, "--labels", output / "analysis_exposure.csv",
+                                            "--output-dir", output / "regressions"]),
+                ])
+                manifest["completed_steps"].append(script)
+                continue
             subprocess.run([sys.executable, "-B", str(ROOT / "code" / script), *map(str, arguments)],
                            cwd=ROOT, check=True)
+            if script == "download_usaspending.py":
+                validate_downloads(raw, years, codes, args.agency)
             manifest["completed_steps"].append(script)
         manifest["status"] = "complete"
     finally:

@@ -32,12 +32,13 @@ ties stop the leader calculation.
 
 The pilot workflow has successfully rebuilt a 27-row PSC-by-fiscal-year outcome
 panel. Cleaning totals reconcile to positive raw obligations, and the HHI and
-baseline-leader tests passed before the expanded-path changes. An earlier binary
-classification pilot also completed. The revised three-category EDSL classifier,
-label preparation, expanded runner, and regression estimator are written but
-not execution-verified. Groups 13 and 14 are a proposed expansion, not an
-approved causal comparison design. The three-PSC pilot does not support
-substantive clustered inference.
+baseline-leader tests also passed after the expanded-path changes. The revised
+three-category EDSL classifier completed all 38 approved Group 13/14 PSCs.
+The two Needs-review cases received recorded human decisions; random-sample
+human validation was skipped. Label preparation, the expanded runner, and
+regression estimation remain execution-unverified. Classification labels do not
+establish a credible causal comparison design. The three-PSC pilot does not
+support substantive clustered inference.
 
 ## Reproducing the project
 
@@ -70,18 +71,26 @@ available at retrieval and may differ from an earlier download.
 ## Expanded analysis
 
 Prepare a sample CSV (`psc,title,definition`), saved downloads for that exact
-sample, and a reviewed binary exposure CSV. Then one command rebuilds the
-outcomes and regression results in a new directory:
+sample, model classifications, and any human decisions. Then one command
+prepares binary exposure and rebuilds outcomes and regressions in a new directory:
 
 ```bash
-.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --labels data/derived/reviewed_exposure.csv --output-dir output/groups_13_14
+.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/groups_13_14
 ```
 
-These example input files must be prepared first. The runner defaults to
-FY2017–2025 and awarding-agency DoD. It performs no downloads or model calls,
+Replace `PATH_TO_RUN` with the selected saved classification run directory.
+An already-prepared binary file can be supplied with `--labels` instead.
+Add `--download` to obtain/reuse procurement downloads within the same run;
+otherwise they must already exist. The runner defaults to FY2017–2025 and
+awarding-agency DoD. It makes no model calls,
 does not apply parent consolidation, and never overwrites an existing run
-directory. It requires both exposure groups and stops on missing or undefined
-outcomes; it does not select comparisons or resolve research decisions.
+directory. Following full-sample cleaning, it applies the approved rule requiring
+positive procurement in every FY2017–2021 baseline year, retaining all original
+inputs and recording exclusions in `sample_coverage.csv`. This eligibility rule
+was chosen after inspecting initial coverage. Outcomes and regressions use
+separate eligible-sample files. Both exposure groups remain required; later
+undefined outcomes stop analysis. Eligibility does not establish valid causal
+comparisons or resolve remaining research decisions.
 
 See [code/README.md](code/README.md) for preparation steps, manual-review format,
 script options, and output files. No expanded analysis results have been produced.

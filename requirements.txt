@@ -7,3 +7,6 @@ edsl==1.0.9
 numpy==2.5.4
 pandas==3.1.0
 statsmodels==0.15.0
+
+# Paper figures from saved analysis outputs.
+matplotlib==3.10.0

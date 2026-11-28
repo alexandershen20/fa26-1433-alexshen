@@ -120,7 +120,8 @@ The script refuses unresolved cases and existing outputs; it never drops PSCs.
 
 ### 3. Obtain the saved procurement downloads
 
-Use `download_usaspending.py` with `--psc` containing exactly the full code list
+Either add `--download` to the master command below, or use
+`download_usaspending.py` separately with `--psc` containing exactly the full code list
 from the sample CSV, all selected `--fy` years, and the chosen `--agency`.
 Do not replace the list with group headings or combine overlapping pilot and
 expanded ZIPs. `--raw-dir` optionally selects a separate raw-data root.
@@ -133,25 +134,45 @@ Retain both `download.zip` and `request.json` for every year.
 .venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/groups_13_14
 ```
 
+Add `--download` to fetch missing USAspending data as part of the same run.
+It uses the sample CSV's exact PSC list, selected years, agency, and raw-data root,
+reuses completed downloads after ZIP checks, and validates saved requests before
+cleaning. Tests run before downloading. Without the flag, saved downloads must
+already exist and the master workflow makes no network requests.
+
 Replace `PATH_TO_RUN` with the selected saved classification run directory.
 Alternatively, use `--labels` with an already-prepared binary CSV instead of
 `--model-labels`/`--reviews`. The runner checks unique PSCs, recorded decisions,
-exact label coverage, both exposure groups, and saved download requests before
-generating files. In model-label mode its first stage creates binary exposure
+exact label coverage, and both exposure groups before generating files. Saved
+download requests are checked before cleaning (after downloading when requested).
+In model-label mode its first stage creates binary exposure
 from snapshots of the model labels and human decisions, preserving both sources.
 Unresolved Needs-review cases stop the run. It passes consistent PSCs,
 years, agency, and paths to each stage. Defaults are FY2017–2025 and awarding
 DoD; `--fy`, `--agency`, and `--raw-dir` are configurable. Years must be consecutive
 and include FY2017–2022 to support the fixed baseline and regression specification.
 
-The new output directory contains the four outcome CSVs, sample/label snapshots,
+After full-sample cleaning validates, the approved analysis rule retains only
+PSCs with positive procurement in every baseline year, FY2017–2021. This rule
+was agreed after inspecting initial coverage. It does not use post-invasion
+spending or concentration to decide inclusion. `sample_coverage.csv` lists all
+requested PSCs, an inclusion indicator, and missing baseline years.
+
+The full sample, labels, and `recipient_psc_fy.csv` remain unchanged. Separate
+`analysis_sample.csv`, `analysis_exposure.csv`, and `analysis_recipient_psc_fy.csv`
+contain only eligible PSCs. Concentration, leader shares, the outcome panel, and
+regressions use that subset. Both exposure groups must still be present. No
+further categories are silently dropped or undefined outcomes filled.
+
+The new output directory contains the outcome CSVs, sample/label snapshots,
 the human-decision snapshot when supplied, `reviewed_exposure.csv`,
 `run_manifest.json`, and `regressions/coefficients.csv` plus `summary.json`.
 The manifest records completion or the failed step. Partial runs remain saved;
 inspect them and select a new output directory before rerunning.
 
-No baseline spending or an exact baseline tie stops leader calculation. Missing
-outcomes, unidentified models, or singular pre-period inference stop regression.
+No eligible categories or loss of either exposure group stops the workflow.
+Exact baseline ties still stop leader calculation. Missing outcomes,
+unidentified models, or singular pre-period inference stop regression.
 Do not change labels, drop categories, or fill undefined values merely to make
 a regression run. Comparison credibility and small-cluster inference remain
 research considerations even when computation succeeds.
@@ -169,4 +190,21 @@ research considerations even when computation succeeds.
 
 Standalone outcome scripts retain their pilot defaults and can replace generated
 output CSVs. The expanded runner supplies separate paths and requires a new run
-directory. Neither runner starts classification, downloading, or parent matching.
+directory. Neither runner starts classification or parent matching.
+Only `run_analysis.py --download` starts downloads; the default remains offline.
+
+## Rebuild the paper figures
+
+Use a completed expanded analysis run directory:
+
+```bash
+.venv/bin/python code/plot_results.py --run-dir output/groups_13_14_20261102_173631
+```
+
+The script connects the annual point estimates in `event_study_coefficients.png`
+and shows the saved 95% confidence intervals with lighter bars.
+It joins the saved outcome panel to the analysis
+exposure labels and plots equal-weight PSC group averages through FY2021 in
+`pre_invasion_trends.png`. Both figures cover recipient HHI and baseline leader
+share. The PNGs are written to the run's `figures/` subdirectory by default and
+can be regenerated there. Use `--output-dir` to write them elsewhere.
