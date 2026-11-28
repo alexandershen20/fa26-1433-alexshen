@@ -7,6 +7,13 @@ inputs; record human decisions in separate input files rather than editing model
 results. Expanded analysis outcomes are written to the runner's selected
 `--output-dir`, usually under `output/`.
 
+The completed Group 13/14 run's sample, original model labels, two recorded
+human decisions, and prepared exposure are preserved with the raw extracts in
+the [replication release](../../replication/groups_13_14_20261102_173631/README.md).
+Use that bundle to reproduce the saved results without new classifications or
+review decisions. Its sample/model/review snapshots match the hashes in the
+original run manifest.
+
 ## Pilot outcome files
 
 The fixed pilot covers FY2017–2025, PSCs 1305/1310/1315, and awarding-agency DoD.

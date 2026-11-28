@@ -1,0 +1,390 @@
+{
+  "format_version": 1,
+  "bundle_id": "groups_13_14_20261102_173631",
+  "prepared_at_utc": "2026-11-28T01:36:45.317569+00:00",
+  "source_commit": "a21e13c2a32344a239ac33c6fb4a48af9d10a2c5",
+  "source_repository": "https://github.com/alexandershen20/fa26-1433-alexshen",
+  "completed_run": "groups_13_14_20261102_173631",
+  "original_run_finished_at_utc": "2026-11-02T22:36:37.649367+00:00",
+  "original_python": "3.12.15 (main, Sep 30 2026, 22:04:19) [Clang 17.0.0 (clang-1700.6.4.2)]",
+  "regression_package_versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "statsmodels": "0.15.0"
+  },
+  "raw_source": "https://api.usaspending.gov/api/v2/download/transactions/",
+  "retrieval_date_note": "The original downloader did not record retrieval timestamps. Job file names are preserved as source metadata, not treated as retrieval dates.",
+  "historical_hash_note": "Raw ZIP hashes were first recorded when this bundle was prepared. The original run did not fingerprint its ZIPs; agreement with saved results is checked by rebuilding from these archived inputs.",
+  "raw_downloads": [
+    {
+      "fiscal_year": 2017,
+      "archive": "raw/fy2017_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "request_record": "raw/fy2017_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "download_job_file_name": "PrimeTransactionsAndSubawards_2026-11-02_H22M01S31175315.zip",
+      "retrieved_at_utc": null
+    },
+    {
+      "fiscal_year": 2018,
+      "archive": "raw/fy2018_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "request_record": "raw/fy2018_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "download_job_file_name": "PrimeTransactionsAndSubawards_2026-11-02_H22M03S19390077.zip",
+      "retrieved_at_utc": null
+    },
+    {
+      "fiscal_year": 2019,
+      "archive": "raw/fy2019_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "request_record": "raw/fy2019_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "download_job_file_name": "PrimeTransactionsAndSubawards_2026-11-02_H22M07S33475920.zip",
+      "retrieved_at_utc": null
+    },
+    {
+      "fiscal_year": 2020,
+      "archive": "raw/fy2020_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "request_record": "raw/fy2020_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "download_job_file_name": "PrimeTransactionsAndSubawards_2026-11-02_H22M11S34705039.zip",
+      "retrieved_at_utc": null
+    },
+    {
+      "fiscal_year": 2021,
+      "archive": "raw/fy2021_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "request_record": "raw/fy2021_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "download_job_file_name": "PrimeTransactionsAndSubawards_2026-11-02_H22M17S36699123.zip",
+      "retrieved_at_utc": null
+    },
+    {
+      "fiscal_year": 2022,
+      "archive": "raw/fy2022_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "request_record": "raw/fy2022_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "download_job_file_name": "PrimeTransactionsAndSubawards_2026-11-02_H22M23S14702589.zip",
+      "retrieved_at_utc": null
+    },
+    {
+      "fiscal_year": 2023,
+      "archive": "raw/fy2023_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "request_record": "raw/fy2023_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "download_job_file_name": "PrimeTransactionsAndSubawards_2026-11-02_H22M25S23529143.zip",
+      "retrieved_at_utc": null
+    },
+    {
+      "fiscal_year": 2024,
+      "archive": "raw/fy2024_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "request_record": "raw/fy2024_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "download_job_file_name": "PrimeTransactionsAndSubawards_2026-11-02_H22M27S11505302.zip",
+      "retrieved_at_utc": null
+    },
+    {
+      "fiscal_year": 2025,
+      "archive": "raw/fy2025_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "request_record": "raw/fy2025_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "download_job_file_name": "PrimeTransactionsAndSubawards_2026-11-02_H22M29S21486275.zip",
+      "retrieved_at_utc": null
+    }
+  ],
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 7793,
+      "sha256": "47f63183b42d2d36dd75692060b5c2b91c04817e55e49e6c15a3d99343199b44"
+    },
+    {
+      "path": "code/audit_parents.py",
+      "bytes": 12323,
+      "sha256": "6decffbf7fd5dd58ecbf1ff9bfb82a233dc320eb644f07e75597c9ef35e725f5"
+    },
+    {
+      "path": "code/build_outcome_panel.py",
+      "bytes": 3758,
+      "sha256": "cc89de452eb07007c7e00be8136c813c2e96eca8f216bfbaede30a728fc9e45c"
+    },
+    {
+      "path": "code/build_parent_candidates.py",
+      "bytes": 7289,
+      "sha256": "f45b40fcbf7bd6d1e9d6cb20a5868ea389173e70a2d1b6c23c67f9856275db11"
+    },
+    {
+      "path": "code/build_psc_inputs.py",
+      "bytes": 9184,
+      "sha256": "5459abe6c3db0f5002f296df7d10fa7ea5a357eb2b863d7065134132e242ccd9"
+    },
+    {
+      "path": "code/calculate_baseline_leader.py",
+      "bytes": 5869,
+      "sha256": "75032f962bfa33129a182154e38546363047fec9ddf310140e1aeb1744599aed"
+    },
+    {
+      "path": "code/calculate_concentration.py",
+      "bytes": 4816,
+      "sha256": "511c2f52c8fba77746a5ba68f1471a42d5e4890ed213a4540c909bf928652db0"
+    },
+    {
+      "path": "code/classify_exposure.py",
+      "bytes": 13029,
+      "sha256": "ba41c39ddbe49542b5e41ce88aec3010ea6695a82c98cb3f976532525305ca61"
+    },
+    {
+      "path": "code/clean_usaspending.py",
+      "bytes": 6293,
+      "sha256": "769cf742e833e7e3734cf38c1861fda4cfbbfcc2e4d1006fc74258f3522c12d7"
+    },
+    {
+      "path": "code/download_usaspending.py",
+      "bytes": 6259,
+      "sha256": "038cf3684af571369ff8f644f2dcae23e2ad825e078408714b4a12566334661b"
+    },
+    {
+      "path": "code/group_parent_review.py",
+      "bytes": 3169,
+      "sha256": "4daf89a9d2856ee6af95a80ce0564804b7f5a73e129286499b81dc6ae5ee4d8e"
+    },
+    {
+      "path": "code/plot_results.py",
+      "bytes": 6102,
+      "sha256": "18f9531bc24dfe495ef4508a81efce52c9e4f89f5f8606289cc447a05d695d3f"
+    },
+    {
+      "path": "code/prepare_exposure.py",
+      "bytes": 4549,
+      "sha256": "4f3baef07932b2055154366036220d1a59f069227dedda9aec1bb004327162f1"
+    },
+    {
+      "path": "code/prompts/classify_exposure.md",
+      "bytes": 4292,
+      "sha256": "93fbff111b7afbb77679ea3f64993724083628bd78fe7a4050274f58a54f7047"
+    },
+    {
+      "path": "code/run_analysis.py",
+      "bytes": 12627,
+      "sha256": "2c3062a596123a870eb2921e3abf76d4ba7488529d885c1eb85f60bb5baba0a9"
+    },
+    {
+      "path": "code/run_pilot.py",
+      "bytes": 2030,
+      "sha256": "576363f52265beef6133221a9dba4ab29b3f7f079318219d2ef4b1bf12cf2238"
+    },
+    {
+      "path": "code/run_regressions.py",
+      "bytes": 9085,
+      "sha256": "47e04cd07e66cd1a1e5f1e06da2b6bf7a8ce10dba84cb67267551c3161d6c46f"
+    },
+    {
+      "path": "code/test_baseline_leader.py",
+      "bytes": 2238,
+      "sha256": "bcbb7cba79726440e671911858420f391361ee9a9f0604ed71ad59124e00b880"
+    },
+    {
+      "path": "code/test_concentration.py",
+      "bytes": 1093,
+      "sha256": "d1dbaef047a70b6f6902b910e7e2cfb14ca05af73363941d9faf8c31a195d050"
+    },
+    {
+      "path": "code/validate_cleaning.py",
+      "bytes": 4459,
+      "sha256": "a4f39b7b2149820c8100fea02a910cd146f21b05fee0ae49d358ab3a8d87b540"
+    },
+    {
+      "path": "inputs/human_decisions.csv",
+      "bytes": 637,
+      "sha256": "de5e5bf3c656adced377285f180b2b30b7fe8b767ec0452e856a6cf2c1948b30"
+    },
+    {
+      "path": "inputs/model_labels.csv",
+      "bytes": 15104,
+      "sha256": "49359de5477c314f042e80ee7b3e18bd0eb030d54243bc176b2ce90e95205f11"
+    },
+    {
+      "path": "inputs/reviewed_exposure.csv",
+      "bytes": 16473,
+      "sha256": "b64c0211c21de42b7c4073f1867610f6d180a32a14d315079b8871270ee1447c"
+    },
+    {
+      "path": "inputs/sample.csv",
+      "bytes": 15229,
+      "sha256": "a9178dc5e2a6ec43c4d8e9bc27f36f532e55e07bec3cf4afe38b349df7d33737"
+    },
+    {
+      "path": "provenance/classification/manifest.json",
+      "bytes": 1958,
+      "sha256": "8c1ed926efaf8ae773ca32371f3606d33a22be134e44098073eafe7d7e770078"
+    },
+    {
+      "path": "provenance/classification/prompt.md",
+      "bytes": 4292,
+      "sha256": "93fbff111b7afbb77679ea3f64993724083628bd78fe7a4050274f58a54f7047"
+    },
+    {
+      "path": "provenance/psc_october_2020.xlsx",
+      "bytes": 597698,
+      "sha256": "54ec6260ddb3553cb5d0cc579fe7072f7e7b503bb9a0c6a7364c484a9ffd1459"
+    },
+    {
+      "path": "raw/fy2017_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "bytes": 2419284,
+      "sha256": "15929a1fbe39db1232c0187210bfc386e5869993fd6d97728fddc18e286a26eb"
+    },
+    {
+      "path": "raw/fy2017_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "bytes": 1316,
+      "sha256": "a07a6de851aae1bab42578bc2c68e96d1a558dc555b90613bbdd7d7696a4248c"
+    },
+    {
+      "path": "raw/fy2018_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "bytes": 3521119,
+      "sha256": "ed15c8301359d9a5c48176cacd84b07585152b119158c174d33c0a3ced335f9d"
+    },
+    {
+      "path": "raw/fy2018_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "bytes": 1316,
+      "sha256": "5da7d21a6a87002e8f80363305ad2c28a2e79122bb9e81f3024a3ffb11449e0c"
+    },
+    {
+      "path": "raw/fy2019_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "bytes": 4049903,
+      "sha256": "7f42c6a257525640343060c36aa88019c07247e0e3683475e3997ab270a7bd08"
+    },
+    {
+      "path": "raw/fy2019_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "bytes": 1316,
+      "sha256": "9ce3cc1597eae817698a03e1610e50e3f05ef3759fd524554decb3cfc06202d6"
+    },
+    {
+      "path": "raw/fy2020_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "bytes": 3982131,
+      "sha256": "5387d84ca2a59e608cebf2914c8060e05fa5fc8925518eee3828036a1ac78816"
+    },
+    {
+      "path": "raw/fy2020_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "bytes": 1316,
+      "sha256": "b8b8e2f80e566194b57c05a3ee3900c213e7943ee46a83cae075c68ae4211d55"
+    },
+    {
+      "path": "raw/fy2021_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "bytes": 3526733,
+      "sha256": "44ad7bfef83fe38eb80d04a7d3ed5abf7c919f3c4c82d62878ef12372ab6f43c"
+    },
+    {
+      "path": "raw/fy2021_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "bytes": 1316,
+      "sha256": "7fb231bff5cfce0a18b237e8a4f2d3b41328ee386ec95aceb2b586c2c5e45efa"
+    },
+    {
+      "path": "raw/fy2022_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "bytes": 2512189,
+      "sha256": "1bf5710e11f5daa93fba0080953bab5b757b5de768715f83827e813d1baec058"
+    },
+    {
+      "path": "raw/fy2022_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "bytes": 1316,
+      "sha256": "115c92dd86d6fefcf981307ac995b3ed47fea3166e9f299ca5f58cbca931a118"
+    },
+    {
+      "path": "raw/fy2023_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "bytes": 2461807,
+      "sha256": "74fdc7f16752546e7b03d42da07bb96d8d30cec35957b8352a8445847630667f"
+    },
+    {
+      "path": "raw/fy2023_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "bytes": 1316,
+      "sha256": "fad11825f6fc0c62b2ed3d4c50afc4952de1437099135a8aaa1b3270778f6324"
+    },
+    {
+      "path": "raw/fy2024_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "bytes": 2378288,
+      "sha256": "f656ca4123331dea1eaec5f3fed7d99654b5d7a57a6a5c62e439ef4047b6088d"
+    },
+    {
+      "path": "raw/fy2024_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "bytes": 1316,
+      "sha256": "582b570e69522cf74177bd166ccda56d5b20e22005b6b509e966830fcdb6a9d5"
+    },
+    {
+      "path": "raw/fy2025_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/download.zip",
+      "bytes": 2549120,
+      "sha256": "bcce291acf4e7a4b5780f22f47b5b08f9a72c4358eb4176ca7582f860ae1f8d4"
+    },
+    {
+      "path": "raw/fy2025_awarding_1305-1310-1315-1320-1325-1330-1336-1337-1338-1340-1345-1346-1350-1351-1352-1353-1355-1356-1360-1361-1365-1367-1370-1375-1376-1377-1385-1386-1390-1395-1398-1410-1420-1425-1427-1430-1440-1450/request.json",
+      "bytes": 1316,
+      "sha256": "78878c9b551c951d9a6aae30aaffa6b73178b00fb72b04a09d106daad437e259"
+    },
+    {
+      "path": "reference/analysis_exposure.csv",
+      "bytes": 13490,
+      "sha256": "ed2eadda91cba88fc3d534b7ba565da53c6d0f17282e5708c7a34db8d32a02d3"
+    },
+    {
+      "path": "reference/analysis_recipient_psc_fy.csv",
+      "bytes": 259199,
+      "sha256": "0136b1725fb04dfb2a319b24af22e393924b194a8ab7924c0e2dab1b054cca94"
+    },
+    {
+      "path": "reference/analysis_sample.csv",
+      "bytes": 13643,
+      "sha256": "46bfde6963003588d949288cf36904eca045d880a978a2049ae61340261e958c"
+    },
+    {
+      "path": "reference/baseline_leader_share.csv",
+      "bytes": 13983,
+      "sha256": "d7b931b5f3b711e9a3af6b70f9d689503206c2e5bf118ff4300380e16750a265"
+    },
+    {
+      "path": "reference/human_decisions.csv",
+      "bytes": 637,
+      "sha256": "de5e5bf3c656adced377285f180b2b30b7fe8b767ec0452e856a6cf2c1948b30"
+    },
+    {
+      "path": "reference/model_labels.csv",
+      "bytes": 15104,
+      "sha256": "49359de5477c314f042e80ee7b3e18bd0eb030d54243bc176b2ce90e95205f11"
+    },
+    {
+      "path": "reference/outcome_panel.csv",
+      "bytes": 26804,
+      "sha256": "83574010081f124b6cc4bc567a5c02160a805d3b4f953e72c834750c16ea8aae"
+    },
+    {
+      "path": "reference/psc_fy_concentration.csv",
+      "bytes": 15907,
+      "sha256": "062878241c954c1ed3ce0ef596c4b65059275ee9966ea3c222b98285c7b36296"
+    },
+    {
+      "path": "reference/recipient_psc_fy.csv",
+      "bytes": 260907,
+      "sha256": "6ebadb9ee7d3a4fd38bd3b2f04941de0c8e38c778903c6d99e9358779787a313"
+    },
+    {
+      "path": "reference/regressions/coefficients.csv",
+      "bytes": 2125,
+      "sha256": "217913222271ce1c73b0976ac8357dd9b58b3fe63ec5b0892a947de5e7ef2d5c"
+    },
+    {
+      "path": "reference/regressions/summary.json",
+      "bytes": 1639,
+      "sha256": "2f7dbff3cbe1cf4e27019fb49838ac74126d53b95f0535352e67c5589aa57ae1"
+    },
+    {
+      "path": "reference/reviewed_exposure.csv",
+      "bytes": 16473,
+      "sha256": "b64c0211c21de42b7c4073f1867610f6d180a32a14d315079b8871270ee1447c"
+    },
+    {
+      "path": "reference/run_manifest.json",
+      "bytes": 2744,
+      "sha256": "b450d9af20f4cb97e3993652b94c6cb4f460a1e0e4812636e0bfe8bd94468cbb"
+    },
+    {
+      "path": "reference/sample.csv",
+      "bytes": 15229,
+      "sha256": "a9178dc5e2a6ec43c4d8e9bc27f36f532e55e07bec3cf4afe38b349df7d33737"
+    },
+    {
+      "path": "reference/sample_coverage.csv",
+      "bytes": 492,
+      "sha256": "4d6d90b8ce979f061b81af0d491359f59e85f3b6377ef15d2ed2c104f8c11245"
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 398,
+      "sha256": "9093e2a24d5b9f10c2df91d9dc534724bf45ccd072519e8c0f7e2dcec972600a"
+    }
+  ]
+}

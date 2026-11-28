@@ -7,6 +7,12 @@ directory is not excluded by `.gitignore`; generated files are not automatically
 committed. The three local Group 13/14 run directories listed below were
 untracked when this documentation was updated.
 
+The completed run's CSVs and JSON records are also preserved as reference files
+in the [exact-input replication release](../replication/groups_13_14_20261102_173631/README.md),
+alongside its raw inputs, labels, and source snapshot. A verified offline rebuild
+matched all 13 saved CSVs byte for byte, including the regression coefficients.
+The replication guide explains how to obtain, fingerprint, and rebuild them.
+
 ## Expanded run files
 
 `code/run_analysis.py --output-dir NEW_DIRECTORY` refuses an existing directory.

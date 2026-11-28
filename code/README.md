@@ -25,6 +25,7 @@ No script installs dependencies.
 | `plot_results.py` | Plot saved coefficients/intervals and pre-invasion exposure-group means from an expanded run. |
 | `run_pilot.py` | Rebuild the fixed three-PSC pilot from saved downloads, running tests first. |
 | `run_analysis.py` | Orchestrate label preparation, tests, optional downloads, cleaning, validation, baseline eligibility, outcomes, and regressions for an explicit sample. |
+| `verify_replication_inputs.py` | Check an extracted release bundle's listed file sizes and SHA-256 fingerprints against a separately supplied manifest; no network requests or analysis execution. |
 | `audit_parents.py` | Inspect parent identifiers and export review candidates, or print a recipient-identifier audit with `--recipient`. |
 | `build_parent_candidates.py` | Propose exact identifier/normalized-name links from raw recipient/parent profiles for review. |
 | `group_parent_review.py` | Add candidate groups to the existing parent-review CSV while preserving its rows and columns. |
@@ -32,6 +33,11 @@ No script installs dependencies.
 | `test_baseline_leader.py` | Test pooled leader selection, separate PSCs, fixed leaders, zero/undefined annual shares, and exact ties. |
 
 ## 1. Prepare a PSC sample
+
+To reproduce the existing completed Group 13/14 results, use the
+[preserved input bundle and archived source](../replication/groups_13_14_20261102_173631/README.md)
+instead of extracting or classifying a new sample. The following preparation
+steps describe creating new inputs, which need not match the saved results.
 
 Save the October 2020 workbook at `data/raw/psc_october_2020.xlsx`, or supply
 `--source`. The extractor expects sheet `PSC as of 10-30-2020` and its specific
@@ -329,6 +335,7 @@ the downloader and cleaner, they do not accept `--raw-dir`.
 | Expanded runner | `--sample`, `--labels` or `--model-labels`, `--reviews`, `--raw-dir`, `--output-dir` |
 | Regression | `--panel`, `--labels`, `--output-dir` |
 | Plotter | `--run-dir`, `--output-dir` |
+| Replication-input verifier | Required `--bundle-dir` and `--manifest`; reads listed files without modifying them. |
 
 Standalone cleaning/outcome scripts default to `data/derived/` and replace their
 output CSVs. Sample extraction, exposure preparation, regression, expanded runs,

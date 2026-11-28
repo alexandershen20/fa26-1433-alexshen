@@ -1,0 +1,65 @@
+{
+  "python": "3.12.15",
+  "archived_source_commit": "a21e13c2a32344a239ac33c6fb4a48af9d10a2c5",
+  "network_or_model_calls": false,
+  "csv_comparisons": [
+    {
+      "file": "analysis_exposure.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "analysis_recipient_psc_fy.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "analysis_sample.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "baseline_leader_share.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "human_decisions.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "model_labels.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "outcome_panel.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "psc_fy_concentration.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "recipient_psc_fy.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "regressions/coefficients.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "reviewed_exposure.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "sample.csv",
+      "byte_identical": true
+    },
+    {
+      "file": "sample_coverage.csv",
+      "byte_identical": true
+    }
+  ],
+  "regression_summary_equal_except_input_paths": true,
+  "note": "Regression input hashes also match the saved summary; only absolute paths differ.",
+  "verified_at_utc": "2026-11-28T01:40:13.146977+00:00",
+  "archive_sha256": "7f34ae8f37a5ee3979d66a8cfa948606730b1ceb57795ec7a03a58e5dd673bc3",
+  "archive_extraction_and_61_file_verification_passed": true,
+  "verifier_rejects_same_size_corruption_and_missing_files": true
+}

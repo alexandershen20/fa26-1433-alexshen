@@ -79,9 +79,27 @@ The expanded run also has coefficient and pre-invasion trend figures. Two other
 local expanded run directories have incomplete manifests; see
 [output/README.md](output/README.md). These run directories were untracked when
 this documentation was updated. Raw data, derived data, and classification runs
-are ignored by Git except for their READMEs, so a clone does not contain all
-inputs or results. Saved completion records describe earlier runs, not a fresh
-execution of the entire pipeline.
+are ignored by Git except for their READMEs. The completed expanded run's exact
+inputs and reference CSVs/JSON records are distributed separately as a release
+asset; a clone alone does not include them.
+
+## Reproduce the saved Group 13/14 results
+
+Download the named input ZIP from the
+[replication release](https://github.com/alexandershen20/fa26-1433-alexshen/releases/tag/replication-groups-13-14-20261102),
+then follow the [download, verification, and rebuild commands](replication/groups_13_14_20261102_173631/README.md).
+The archive preserves all nine USAspending ZIPs and request records, the sample,
+model labels, two human decisions, prepared exposure, source code, and reference
+results. It uses saved inputs without new downloads or model calls.
+
+The source checkout records SHA-256 fingerprints for every payload file and the
+whole archive. An offline rebuild in the working environment reproduced all 13
+saved CSVs byte for byte, including regression coefficients; see the
+[verification record](replication/groups_13_14_20261102_173631/verification.json).
+Retrieval timestamps were not recorded by the original downloader and are
+explicitly marked unknown. Raw ZIP hashes were first recorded during archive
+preparation; the original manifest alone cannot establish their historical
+byte identity. The bundle README explains these provenance limits.
 
 ## Running the workflows
 
@@ -133,6 +151,7 @@ execution order, regression details, and failure behavior.
 | [data/raw/](data/raw/README.md) | Saved USAspending ZIPs/request records, PSC catalog, and background material; data ignored by Git. |
 | [data/derived/](data/derived/README.md) | Pilot outputs, sample definitions, human decisions, and saved classification runs; data ignored by Git. |
 | [output/](output/README.md) | Expanded analysis runs, regression results, figures, and exploratory parent reports. |
+| [replication/](replication/groups_13_14_20261102_173631/README.md) | Release download/rebuild instructions, trusted input fingerprints, and the saved-result verification record. |
 | [paper/](paper/README.md) | Directory reserved for paper sources and drafts. |
 | `.github/ISSUE_TEMPLATE/` | Meeting-preparation and project-decision templates. |
 | `git-practice.md` | Git practice notes, separate from the analysis. |

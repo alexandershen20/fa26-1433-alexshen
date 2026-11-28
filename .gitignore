@@ -33,3 +33,6 @@ data/raw/*
 !data/raw/README.md
 data/derived/*
 !data/derived/README.md
+
+# Exact-input release bundles are distributed as release assets, not Git blobs.
+data/replication/
