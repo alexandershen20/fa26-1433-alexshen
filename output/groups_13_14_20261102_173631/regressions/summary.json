@@ -1,0 +1,63 @@
+{
+  "observations_per_model": 279,
+  "psc_clusters": 31,
+  "exposed_pscs": 25,
+  "comparison_pscs": 6,
+  "fiscal_years": [
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "reference_year": 2021,
+  "transition_year": 2022,
+  "weighting": "unweighted",
+  "fixed_effects": [
+    "psc",
+    "fiscal_year"
+  ],
+  "covariance": "PSC-clustered with finite-sample correction",
+  "confidence_level": 0.95,
+  "inference_df": 30,
+  "pre_period_test_years": [
+    2017,
+    2018,
+    2019,
+    2020
+  ],
+  "joint_pre_period_tests": {
+    "recipient_hhi": {
+      "f_statistic": 0.21830463594118352,
+      "p_value": 0.9261462105207893,
+      "df_num": 4.0,
+      "df_denom": 30.0
+    },
+    "baseline_leader_procurement_share": {
+      "f_statistic": 1.8954366208467652,
+      "p_value": 0.13710371183176281,
+      "df_num": 4.0,
+      "df_denom": 30.0
+    }
+  },
+  "limitation": "Few or imbalanced clusters can make inference unreliable; passing the pre-period test does not prove parallel trends.",
+  "inputs": {
+    "panel": {
+      "path": "/Users/alexshen/Desktop/School/Fall 2026/14.33/fa26-1433-alexshen/output/groups_13_14_20261102_173631/outcome_panel.csv",
+      "sha256": "83574010081f124b6cc4bc567a5c02160a805d3b4f953e72c834750c16ea8aae"
+    },
+    "labels": {
+      "path": "/Users/alexshen/Desktop/School/Fall 2026/14.33/fa26-1433-alexshen/output/groups_13_14_20261102_173631/analysis_exposure.csv",
+      "sha256": "ed2eadda91cba88fc3d534b7ba565da53c6d0f17282e5708c7a34db8d32a02d3"
+    }
+  },
+  "versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "statsmodels": "0.15.0"
+  }
+}

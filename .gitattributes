@@ -1,0 +1,2 @@
+# Preserve exact CSV bytes for checksum verification and reference comparisons.
+*.csv -text whitespace=cr-at-eol

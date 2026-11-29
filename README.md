@@ -77,8 +77,9 @@ recorded human decisions resolve the model's Needs-review cases.
 
 The expanded run also has coefficient and pre-invasion trend figures. Two other
 local expanded run directories have incomplete manifests; see
-[output/README.md](output/README.md). These run directories were untracked when
-this documentation was updated. Raw data, derived data, and classification runs
+[output/README.md](output/README.md). The completed run's CSVs, JSON records,
+and figures are committed under `output/`; the two incomplete attempts are
+ignored local history. Raw data, derived data, and classification runs
 are ignored by Git except for their READMEs. The completed expanded run's exact
 inputs and reference CSVs/JSON records are distributed separately as a release
 asset. A clone alone does not include them.
@@ -150,6 +151,21 @@ Check the two calculation functions without data files or network calls:
 .venv/bin/python -B code/test_baseline_leader.py
 ```
 
+Run all existing automated tests and check installed dependency compatibility:
+
+```bash
+make check
+```
+
+This includes calculation, plotting-input integrity, raw-input provenance, and
+research-audit tests. Tests use synthetic inputs and mocked services; they do
+not download data, call models, publish issues, or rebuild the saved analysis.
+Matplotlib and the other pinned dependencies must be installed first. If Make
+is unavailable, run the three commands under `check` in [Makefile](Makefile) directly, using
+`.venv/bin/python` in place of `$(PYTHON)`. To verify the actual saved results,
+follow the input verification, rebuild, and CSV comparisons in the replication
+guide below.
+
 These tests check HHI and baseline-leader calculations; they do not execute the
 full analysis. Procurement processing uses the standard library, classification
 uses EDSL, regressions use NumPy/pandas/statsmodels, and figures use
@@ -160,6 +176,20 @@ Parrot credentials described in [code/README.md](code/README.md).
 
 For saved results, continue with the
 [replication guide](replication/groups_13_14_20261102_173631/README.md).
+After downloading and extracting its input bundle, the final reproduction command is:
+
+```bash
+make reproduce
+```
+
+It verifies the preserved inputs, runs the current pipeline through both figures,
+and requires all 13 generated CSVs to match the archived reference files byte for
+byte. Results go to `output/groups_13_14_final/`, which must not already exist.
+For another run, use `make reproduce OUTPUT=output/another_final_run`.
+This command uses saved inputs and labels without downloads or model calls.
+Metadata timestamps and paths vary; figures are regenerated but are not compared
+byte for byte. The historical source workflow remains in the replication guide.
+
 For a new analysis, follow the workflows below.
 
 ## Running the workflows

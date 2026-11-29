@@ -110,6 +110,14 @@ bundle and archived plotter above for those preserved results, or generate a
 new run with the current runner. Do not add a new fingerprint to an old summary
 merely to accept an unverified coefficient file.
 
+For the current source checkout, `make reproduce` combines input verification,
+this full rebuild with figures, and byte-for-byte comparison of all 13 reference
+CSVs. Its default destination is `output/groups_13_14_final/`; use
+`make reproduce OUTPUT=output/another_final_run` for a new destination. Complete
+environment setup and extract the bundle first. It stops on any mismatch and
+preserves the generated files for inspection. Metadata and PNG bytes are not
+compared to historical files.
+
 Compare regenerated CSVs to `data/replication/groups_13_14_20261102_173631/reference/`.
 For example:
 

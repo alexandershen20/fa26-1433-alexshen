@@ -36,3 +36,7 @@ data/derived/*
 
 # Exact-input release bundles are distributed as release assets, not Git blobs.
 data/replication/
+
+# Incomplete exploratory runs are local history, not final results.
+output/groups_13_14/
+output/groups_13_14_20261102_170845/

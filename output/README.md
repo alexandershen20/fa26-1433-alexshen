@@ -4,8 +4,9 @@ This directory holds expanded analysis runs, regression results, figures, and
 exploratory parent-identifier reports. Preserve generated files and record label
 or ownership decisions separately. Unlike `data/raw/` and `data/derived/`, this
 directory is not excluded by `.gitignore`; generated files are not automatically
-committed. The three local Group 13/14 run directories listed below were
-untracked when this documentation was updated.
+committed. The completed `groups_13_14_20261102_173631/` run's CSVs, JSON
+records, and figures are committed. The two incomplete attempts listed below
+are ignored local history and are not part of the final results.
 
 The completed run's CSVs and JSON records are also preserved as reference files
 in the [exact-input replication release](../replication/groups_13_14_20261102_173631/README.md),
@@ -59,8 +60,8 @@ run; choose a new destination after inspecting failures.
 
 ## Saved local run status
 
-These descriptions come from the local manifests and CSVs, not a fresh pipeline
-execution. They do not imply these generated files are present in a Git clone.
+These descriptions come from the saved manifests and CSVs. The completed run
+is included in a Git clone; the two incomplete attempts are local only.
 
 | Directory | Recorded status and available results |
 |---|---|

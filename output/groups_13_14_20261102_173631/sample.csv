@@ -1,0 +1,109 @@
+psc,title,definition
+1305,"AMMUNITION, THROUGH 30MM","Ammunition, through 30 mm
+Includes: Components."
+1310,"AMMUNITION, OVER 30MM UP TO 75MM","Ammunition, over 30 mm up to 75 mm
+Includes: Components, except Fuzes and Primers; Chemical Warfare Cartridges.
+Excludes: Fuzes and Primers."
+1315,"AMMUNITION, 75MM THROUGH 125MM","Ammunition, 75 mm through 125 mm.
+Includes: Components except Fuzes and Primers; Pyrotechnic Cartridges and Projectiles; Chemical Warfare Cartridges and Projectiles
+Excludes: Fuzes and Primers."
+1320,"AMMUNITION, OVER 125MM","Ammunition, over 125 mm
+Includes: Components, except Fuzes and Primers; Chemical Warfare Projectiles.
+Excludes: Fuzes and Primers."
+1325,BOMBS,"Bombs
+Includes: Components; Photoflash Bombs; Chemical Warfare Bombs; Bomb Clusters."
+1330,GRENADES,"Grenades
+Includes: Components; Hand and Rifle Grenades; Smoke Grenades.
+Excludes: Firing Devices (Launchers)."
+1336,GUIDED MISSILE WARHEADS AND EXPLOSIVE COMPONENTS,"Guided Missile Warheads and Explosive Components
+Includes: Warheads Containing Military Chemical Agents; Exercise Heads, Guided Missile.
+Excludes: Atomic Ordnance Warheads; All other Warheads for use on other than guided missiles; Liquid Propulsion Units; Rocket Engines (Liquid Propellent Units); JATO Units; Rocket Motors (Solid Propellant Units) for Guided Missiles; Solid Fuel Propulsion Units; Propellant Chemicals encased in consumable containers, such as squibs and cartridges for insertion into missile propulsion systems as integral parts."
+1337,"GUIDED MISSILE AND SPACE VEHICLE EXPLOSIVE PROPULSION UNITS, SOLID FUEL; AND COMPONENTS","Guided Missile and Space Vehicle Explosive Propulsion Units, Solid Fuel; and components
+Includes: Rocket Motors (Solid Propellant Units) for Guided Missiles, Explosive- Loaded; All Explosive Components for Guided Missile and Space Vehicle Solid Fuel Propulsion Units; Solid Propellants encased in consumable containers, such as squibs and cartridges, intended for insertion into missile propulsion systems as integral parts.
+Excludes: Rocket Motors (Solid Propellant Units) for Guided Missiles, Inert-Loaded or Empty; All Inert (Nonexplosive) Components for Guided Missile and Space Vehicle Solid Fuel Propulsion Units; Guided Missile Warheads and Components; Rocket Propulsion Units; Rocket Motors (Solid Propellent Units) for Rockets; Solid Propellants predetermined to specific quantity and quality, but packaged in reusable containers."
+1338,"GUIDED MISSILE AND SPACE VEHICLE INERT PROPULSION UNITS, SOLID FUEL; AND COMPONENTS","Guided Missile and Space Vehicle Inert Propulsion Units, Solid Fuel; and components
+Includes: Rocket Motors (Solid Propellant Units) for guided Missiles, Inert-Loaded or Empty; All Inert (Nonexplosive) Components for Guided Missile and Space Vehicle Solid Fuel Propulsion Units.
+Excludes: Rocket Motors (Solid Propellant Units) for Guided Missiles, Explosive-Loaded; Guided Missile Warheads and Components; Rocket Propulsion Units; Rocket Motors (Solid Propellant Units) for Rockets."
+1340,"ROCKETS, ROCKET AMMUNITION AND ROCKET COMPONENTS","Rockets, Rocket Ammunition and Rocket Components
+Includes: Complete Rounds; Explosive Components, Including Warheads; Pyrotechnic Rockets; Solid Fuel JATO Units; Rocket Motors (Solid Propellant Units) for Rockets; Covers, Protective Rocket Warhead; Jettisonable Rocket Launchers; Conditioning Kits and Sets, Controlled Environment; and other peculiar components which are not classified elsewhere.
+Excludes: Nuclear rockets, Nuclear warheads; all other warheads for use on other than rockets; and rockets with built-in guiding devices."
+1345,LAND MINES,"Land Mines
+Includes: Components; Antipersonnel Mines; Antitank Mines; Fuzes."
+1346,REMOTE MUNITIONS,Munitions items-systems that are not held by the soldier but are deployed for future activation.
+1350,"UNDERWATER MINE AND COMPONENTS, INERT","Underwater Mine Inert Components
+Includes: Parachute Packs; Inert Mine Cases; Booster Cans; Clock Delays; Clock Starters; Search Coils; Extenders."
+1351,"UNDERWATER MINES AND COMPONENTS, EXPLOSIVE","Underwater Mine Explosive Components
+Includes: Loaded Cases; Boosters; Detonators."
+1352,UNDERWATER MINE DISPOSAL INERT DEVICES,"Version of Underwater Mine Disposal Explosive Device without destructive charge.
+Includes: Complete operating units, such as an underwater mine reconnaissance device, as well as component parts, practice, training, blank, and dummies.
+Excludes: Torpedo Inert components, depth charges, and underwater mines.
+Notes: Intended for underwater mine hunting and reconnaissance. May also be used for training purposes."
+1353,UNDERWATER MINE DISPOSAL EXPLOSIVE DEVICES,"Complete explosive devices, including destructive charge.
+Includes: Complete explosive device, including ammunition, detonating charge, and component parts.
+Excludes: Underwater Mine Explosive Components (FSC 1351), Torpedo Explosive Components (FSC 1356), Military Chemical Agents (FSC 1365).
+Notes: It is fired, guided to target and detonated from a vessel or other remote site."
+1355,"TORPEDOS AND COMPONENTS, INERT",Torpedo Inert Components
+1356,"TORPEDOS AND COMPONENTS, EXPLOSIVE","Torpedo Explosive Components
+Includes: Warheads; Boosters; Detonators."
+1360,"DEPTH CHARGES AND COMPONENTS, INERT","Depth Charge Inert Components
+Includes: Inert Firing Mechanisms; Pistols without Detonators; Extenders."
+1361,"DEPTH CHARGES AND COMPONENTS, EXPLOSIVE","Depth Charge Explosive Components
+Includes: Cases; Boosters; Detonator."
+1365,MILITARY CHEMICAL AGENTS,"Military Chemical Agents
+Includes: War Gases; Screening Smokes; Incendiary and thickening Agents; Signaling Smokes.
+Excludes: Ammunition containing Military Chemical Agents."
+1367,"TACTICAL SETS, KITS, AND OUTFITS","A collection of items, which are used for a specific purpose.
+Includes: Each collection must include at least one item of ordnance classified in Group 13. Ordnance may be non-lethal (as defined in the Department of Defense Directive 3000.3)
+Notes: These sets, kits and outfits may include such items as uniforms, weapons, body armor, and the like. By themselves, each of these components belongs in an FSC other than 1367."
+1370,PYROTECHNICS,"Pyrotechnics
+Includes: Flares; Signals; Fireworks; Pistol Rocket Signals.
+Excludes: Pyrotechnic Cartridges and Projectiles; Photoflash Bombs; Pyrotechnic Rockets."
+1375,DEMOLITION MATERIALS,"Demolition Materials
+Includes: Items for construction, quarrying and demolition work such as Dynamite and other explosives packed in cylindrical paper cartridges or in bags, Demolition Charges; Blasting Caps; Blasting Time Fuses; Detonating Cord; Demolition Firing Devices; Booby Trap Mechanisms; Bangalore Torpedoes; Inert accessories and components such as Blasting Machines, Priming Adapters, and Detonating Cord Clips.
+Excludes: Liquid Propellant Fuels and Oxidizers; Solid Propellants encased in consumable containers, for insertion into missile propulsion systems as integral parts; Guided Missile Explosive Devices; Safety-in-Flight Explosive Items and Devices such as, Impulse Cartridges, Delay Cartridges, Aircraft Ejection Seat Catapults, Aircraft Canopy Removers, and similar items, as shown in the indexes to the FSC; Solid Propellants, predetermined to specific quantity and quality, packaged in reusable containers; Nuclear Ordnance Components; Rocket and Guided Missile Motors, Warheads, and Propulsion Sections."
+1376,BULK EXPLOSIVES,"Bulk Explosives
+Includes: Solid Propellants, predetermined to specific quantity and quality, packaged in reusable containers; Explosive Loaded Devices and Components as shown in the indexes to the FSC.
+Excludes: Liquid Propellant Fuels and Oxidizers; Solid Propellants encased in consumable containers, for insertion into missile propulsion systems as integral parts; Guided Missile Explosive Devices; Blasting and Demolition Materials; Safety-in-Flight Explosive Items and Devices such as Impulse Cartridges, Delay Cartridges, Aircraft Ejection Seat Catapults, Aircraft Canopy Removers; Rocket and Guided Missile Motors, Warheads, and Propulsion Sections; similar items, as shown in the indexes to the FSC."
+1377,CARTRIDGE AND PROPELLANT ACTUATED DEVICES AND COMPONENTS,"Cartridge and Propellant Actuated Devices and Components
+Includes: Impulse Cartridges; Delay Cartridges; Engine Starter Cartridges (explosive filled); Fire Extinguisher Cartridges (used to activate by remote control); Aircraft Ejection Seat Catapults; Rocket Motors (Solid Propellant Units) for Aircraft Ejection Seats; Aircraft Canopy Removers; Thrusters, propellant and cartridge actuated; Initiators; Explosive Bolts and Explosive Bolt Cartridges; Cutters, cartridge or propellant actuated, Reefing Line; Powder actuated Tool Cartridges; Explosive Loaded Devices and Components which are not specifically classified elsewhere.
+Excludes: Liquid Propellant Fuels and Oxidizers; Solid Propellants, encased in consumable containers for insertion into missile propulsion systems as an integral part; Guided Missile Explosive Devices; Bulk and Solid Propellants, predetermined to specific quantity and quality, packaged in reusable containers; Blasting and Demolition Materials; Rocket Motors, Warheads and Propulsion Sections for Rockets and Guided Missiles.
+Notes: This class includes safety-in-flight explosive items, consisting of a quantity of propellant (either encased in a cartridge or in molded form) and a means of activation, designed to be inserted into or attached to one or more devices to provide the energy required to operate devices requiring a time delay, or not requiring a time delay, in their operating sequence. Also included are devices designed to utilize energy generated by the items described above."
+1385,SURFACE USE EXPLOSIVE ORDNANCE DISPOSAL TOOLS AND EQUIPMENT,"Surface Use Explosive Ordnance Disposal Tools and Equipment
+Includes: Nonspecialized or common tools and equipment not developed exclusively for use by qualified EOD personnel; specialized demolition material; explosive loaded shaped charges.
+Excludes: Nonspecialized or common tools and equipment not developed exclusively for use by qualified EOD personnel; specialized demolition material; explosive loaded shaped charges.
+Notes: This class includes only specialized tools and equipment developed for and used by qualified Explosive Ordnance Disposal (EOD) personnel."
+1386,UNDERWATER USE EXPLOSIVE ORDNANCE DISPOSAL AND SWIMMER WEAPONS SYSTEMS TOOLS AND EQUIPMENT,"Underwater Use Explosive Ordnance disposal and Swimmer Weapons Systems Tools and Equipment.
+Notes: This class includes only specialized tools and equipment developed for and used by qualified Explosive Ordnance Disposal (EOD) personnel, Underwater Demolition Teams (UDT), and/or Sea-Air-Land (SEAL) personnel. Excludes Nonspecialized or common tools not developed exclusively for use by qualified EOD, UDT, and/or SEAL personnel; specialized demolition material; explosive loaded shaped charges."
+1390,FUZES AND PRIMERS,"Fuzes and Primers
+Includes: Fuzes and Primers for ammunition not classified in classes 1310, 1315, and 1320.
+Excludes: Fuzes and Primers for ammunition not classified in classes 1310, 1315, and 1320.
+Notes: This class includes only fuzes and primers for use in ammunition classified in classes 1310, 1315, and 1320."
+1395,MISCELLANEOUS AMMUNITION,"Miscellaneous Ammunition
+Includes: Ammunition Shapes, such as Blanks, Disks, Slugs, Cups, and Rotating Bands (Shell Bands)."
+1398,SPECIALIZED AMMUNITION HANDLING AND SERVICING EQUIPMENT,"Specialized Ammunition Handling and Servicing Equipment.
+Includes: Handling and servicing equipment specially designed for use on or with rockets and conventional ammunition.
+Excludes: Handling and servicing equipment specially designed for use on or with rocket and pyrotechnic launchers; Ammunition maintenance and repair shop specialized equipment; Handling equipment specially designed for aircraft or airfield use."
+1410,GUIDED MISSILES,"Guided Missiles
+Includes: Complete Drones, initially designed as missiles, but converted to drone use.
+Notes: This class includes only complete guided missiles, with or without warheads and explosive components, whether in assembled or unassembled form. End items, assemblies, parts, attachments, or accessories for use in or on guided missiles are classified in classes other than this class."
+1420,GUIDED MISSILE COMPONENTS,"Guided Missile Components
+Includes: Structural Components; Components and Accessories Specially Designed for use on or with guided missiles, including Complete Gyro Mechanisms, Hydraulic Pumps, Automatic Pilot Mechanisms and Specially Designed Assemblies, and Electronic Guidance Equipment installed in missiles.
+Excludes: Electronic Remote Guidance Equipment used to guide missiles; Solid and Liquid Propellant Units; Components of Gyro Mechanisms."
+1425,"GUIDED MISSILE SYSTEMS, COMPLETE","Guided Missile Systems, Complete
+Includes: Guided Missile Subsystems.
+Excludes: Guided Missile Subsystems.
+Notes: This class includes only complete guided missile systems. Anything less than a complete system, such as individual end items, assemblies, parts, attachments, or accessories for use in guided missile systems are classified in classes other than this class."
+1427,GUIDED MISSILE SUBSYSTEMS,"Guided Missile Subsystems
+Includes: Complete Guided Missile Systems.
+Excludes: Complete Guided Missile Systems.
+Notes: This class includes only combinations or assemblies of two or more end items, each of which is properly classified in other classes of this group, identified as single items of supply. Excluded from this class are individual end items, assemblies, subassemblies, attachments, accessories or parts classified in other classes of this group, not combined as single items of supply."
+1430,GUIDED MISSILE REMOTE CONTROL SYSTEMS,"Guided Missile Remote Control Systems
+Includes: Specially Designed Components of Guided Missile Remote Control Systems.
+Excludes: Guided Missile Internal (Built-in) Control Systems; Components used in both guided missiles and other than guided missiles (including fire control components).
+Notes: This class includes airborne and nonairborne guided missile remote control systems, components, and accessories, designed specifically for use therewith. Excluded from this class are fire control assemblies, subassemblies, and components modified for use with guided missile remote control systems, and fire control assemblies designed specifically for shipboard use."
+1440,"LAUNCHERS, GUIDED MISSILE","Launchers, Guided Missile
+Includes: Airborne and Nonairborne Guided Missile Launchers.
+Excludes: Aircraft Launchers; Rocket Launchers."
+1450,GUIDED MISSILE HANDLING AND SERVICING EQUIPMENT,"Guided Missile Handling and Servicing Equipment
+Includes: Specially Designed Trucks and Trailers for use in transporting guided missiles; Specially Designed Slings, Hoists, Jacks, and Blowers; Self-propelled Vehicles and Trailers, Specially Designed for Guided Missile Handling or Servicing; Covers, Guided Missile; Conditioning Kits and Sets, Controlled Environment.
+Excludes: Guided Missile Launchers (FSC 1440); Aircraft Handling and Servicing Equipment (FSC 1730)."
