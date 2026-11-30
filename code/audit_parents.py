@@ -27,6 +27,8 @@ import re
 import sys
 import zipfile
 
+from raw_paths import raw_folder
+
 
 RAW_DIR = Path(__file__).resolve().parents[1] / "data/raw/usaspending"
 REVIEW_PATH = Path(__file__).resolve().parents[1] / "output/parent_review_candidates.csv"
@@ -73,7 +75,7 @@ def audit_recipients(args, codes):
     print("Each missingness cell = missing rows / share of that year's positive obligations.")
     print("FY | Prime rows | Missing UEI | Missing name | Missing CAGE | Invalid UEI")
     for year in sorted(set(args.fy)):
-        path = RAW_DIR / f"fy{year}_{args.agency}_{'-'.join(codes)}" / "download.zip"
+        path = raw_folder(RAW_DIR, year, codes, args.agency) / "download.zip"
         missing = dict.fromkeys(columns, 0)
         missing_dollars = dict.fromkeys(columns, Decimal(0))
         total = Decimal(0)
@@ -152,7 +154,7 @@ def main():
     summaries = []
     fields = [*PARENT_FIELDS, "neither ID"]
     for year in sorted(set(args.fy)):
-        path = RAW_DIR / f"fy{year}_{args.agency}_{'-'.join(codes)}" / "download.zip"
+        path = raw_folder(RAW_DIR, year, codes, args.agency) / "download.zip"
         missing_rows = dict.fromkeys(fields, 0)
         missing_dollars = dict.fromkeys(fields, Decimal(0))
         positive_total = Decimal(0)

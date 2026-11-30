@@ -37,6 +37,7 @@ import sys
 
 from prepare_exposure import prepare_labels
 from download_usaspending import archive_metadata
+from raw_paths import raw_folder
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,7 +62,7 @@ def validate_downloads(raw, years, codes, agency):
     """Check request filters and return fingerprints of every actual saved ZIP."""
     inputs = []
     for year in years:
-        folder = raw / f"fy{year}_{agency}_{'-'.join(codes)}"
+        folder = raw_folder(raw, year, codes, agency)
         if not (folder / "download.zip").is_file():
             raise ValueError(f"Missing saved download: {folder / 'download.zip'}; use --download to obtain it")
         request_bytes = (folder / "request.json").read_bytes()

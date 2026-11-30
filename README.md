@@ -210,15 +210,30 @@ runner runs the two calculation test suites, cleaning, validation, concentration
 leader shares, and panel merge. It replaces its four files in `data/derived/`;
 it does not classify PSCs or estimate regressions.
 
-For an expanded sample, prepare a sample CSV and labels first. Then use a **new**
-output directory:
+For a new Group 13/14 sample, save the October 2020 PSC workbook as described in
+the [sample preparation guide](code/README.md#1-prepare-a-psc-sample), then extract
+the sample and preview classification:
 
 ```bash
-.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_CLASSIFICATION_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/new_analysis_run --plot
+.venv/bin/python code/build_psc_inputs.py --groups 13 14 --output data/derived/new_groups_13_14.csv
+.venv/bin/python code/classify_exposure.py --input data/derived/new_groups_13_14.csv
 ```
 
-Replace the classification path with the selected saved run. Alternatively,
-supply `--labels BINARY_EXPOSURE.csv` instead of `--model-labels`/`--reviews`.
+Preview does not create labels. Follow the
+[classification and review steps](code/README.md#2-classify-suitability-and-record-reviews)
+to run classification with `--run` on that same sample and record human decisions
+in `data/derived/new_groups_13_14_human_decisions.csv`. Replace
+`PATH_TO_NEW_CLASSIFICATION_RUN` below with the saved-run directory printed for
+that successful classification. Then use a **new** output directory:
+
+```bash
+.venv/bin/python code/run_analysis.py --sample data/derived/new_groups_13_14.csv --model-labels PATH_TO_NEW_CLASSIFICATION_RUN/labels.csv --reviews data/derived/new_groups_13_14_human_decisions.csv --output-dir output/new_analysis_run --plot
+```
+
+Omit `--reviews` only when no Needs-review cases require resolution. Alternatively,
+if you completed standalone binary preparation in the guide, supply
+`--labels data/derived/new_reviewed_exposure.csv` instead of
+`--model-labels`/`--reviews`.
 Add `--download` to fetch/reuse the exact sample's procurement downloads; without
 it, matching downloads and request records must already exist. The runner never
 starts classification or makes human label decisions, and refuses an existing

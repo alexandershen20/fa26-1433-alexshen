@@ -33,6 +33,8 @@ from urllib.parse import urlencode, urljoin
 from urllib.request import Request, urlopen
 import zipfile
 
+from raw_paths import raw_folder
+
 BASE_URL = "https://api.usaspending.gov"
 RAW_DIR = Path(__file__).resolve().parents[1] / "data/raw/usaspending"
 
@@ -108,11 +110,18 @@ def download_year(year, codes, agency, raw_dir=RAW_DIR):
         "file_format": "csv",
     }
     # No amount filter: request positive, zero, and negative obligations.
-    folder = raw_dir / f"fy{year}_{agency}_{'-'.join(codes)}"
+    folder = raw_folder(raw_dir, year, codes, agency)
     folder.mkdir(parents=True, exist_ok=True)
     archive = folder / "download.zip"
     record_path = folder / "request.json"
     print(f"FY{year}: {start} through {end}; PSCs {', '.join(codes)}; {agency} DoD", flush=True)
+
+    if archive.exists() and not record_path.exists():
+        raise ValueError(
+            f"{archive}: existing ZIP has no matching request.json. "
+            "Restore its original matching request record, or use --raw-dir "
+            "with a separate directory to fetch a new extract. Existing ZIP left untouched."
+        )
 
     if record_path.exists():
         record = json.loads(record_path.read_text(encoding="utf-8"))

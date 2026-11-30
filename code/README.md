@@ -15,6 +15,7 @@ No script installs dependencies.
 | Script | What it does |
 |---|---|
 | `download_usaspending.py` | Request DoD prime-contract transaction downloads for explicit years, PSCs, and awarding/funding agency; save and check ZIPs and reuse completed files. |
+| `raw_paths.py` | Share raw-download folder naming across downloading and readers; use a PSC-list SHA-256 when the historical name would exceed 255 bytes. |
 | `build_psc_inputs.py` | Extract selected active PSC entries from the saved October 2020 catalog into `psc,title,definition`. |
 | `classify_exposure.py` | Preview, price, or explicitly run a two-question EDSL suitability survey, preserving versioned inputs and results. |
 | `prepare_exposure.py` | Apply recorded human decisions to model labels and write binary exposure with both sources' justifications. |
@@ -65,7 +66,7 @@ output is `data/derived/psc_classification_inputs.csv`.
 Preview the workload without network access, credential reads, or file writes:
 
 ```bash
-.venv/bin/python code/classify_exposure.py --input data/derived/groups_13_14.csv
+.venv/bin/python code/classify_exposure.py --input data/derived/new_groups_13_14.csv
 ```
 
 The classifier requires the exact CSV headers `psc,title,definition`, unique
@@ -95,6 +96,9 @@ Completed matching runs are validated and reused without API calls. Incomplete
 runs stop for inspection; responses from a different batch are not automatically
 reused. A run saves `inputs.csv`, `prompt.md`, `manifest.json`, `cache.json`, and,
 when produced successfully, `results.json` and `labels.csv`.
+In the commands below, replace `PATH_TO_NEW_CLASSIFICATION_RUN` with the
+saved-run directory printed for this `new_groups_13_14.csv` input after a
+successful `--run`. Preview alone does not produce labels.
 
 Record human decisions in a separate CSV with required columns
 `psc,suitability,justification`. Review rows may cover any subset of the model
@@ -102,11 +106,14 @@ PSCs, including overrides of High/Low labels. They must use High or Low
 suitability and a nonempty justification. Every Needs-review case must have a
 decision. The preparation code does not select reviewers, conduct a random
 validation sample, measure agreement, or verify that a human authored a row.
+For this new sample, save those decisions separately as
+`data/derived/new_groups_13_14_human_decisions.csv`, using PSCs from the new
+sample and its corresponding model labels.
 
 For standalone binary preparation:
 
 ```bash
-.venv/bin/python code/prepare_exposure.py --labels PATH_TO_CLASSIFICATION_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output data/derived/new_reviewed_exposure.csv
+.venv/bin/python code/prepare_exposure.py --labels PATH_TO_NEW_CLASSIFICATION_RUN/labels.csv --reviews data/derived/new_groups_13_14_human_decisions.csv --output data/derived/new_reviewed_exposure.csv
 ```
 
 Omit `--reviews` only when no Needs-review cases require resolution. High maps
@@ -132,11 +139,18 @@ chooses awarding or funding DoD; `--raw-dir` changes the storage root.
 The downloader requests award types A/B/C/D with fiscal-year `action_date`
 bounds and no obligation-sign filter. It processes years sequentially and saves
 `download.zip` plus `request.json` in folders named
-`fyYEAR_AGENCY_SORTED-PSC-LIST`. Existing request payloads must match.
+`fyYEAR_AGENCY_SORTED-PSC-LIST`. If that name would exceed 255 bytes, the
+shared path function uses `fyYEAR_AGENCY_psc-sha256-DIGEST`, where `DIGEST` is
+the full SHA-256 of the sorted, deduplicated, hyphen-joined PSC list. Shorter
+names, including the archived release folders, stay unchanged. The full PSC
+list remains in `request.json`. Existing request payloads must match.
 ZIP checks require at least one CSV and test archive integrity; they do not
 validate transaction coverage. Existing valid ZIPs are reused. Interrupted
 transfers restart into `download.zip.part`, rather than resuming from a byte offset.
 Failures stop the script, and a saved job record is reused on the next attempt.
+An existing ZIP without `request.json` stops execution before any network call
+or new job record is created. Restore that ZIP's original matching request record,
+or fetch a new extract with `--raw-dir` pointing to a separate directory.
 
 Newly saved ZIPs get an `archive` entry in `request.json` with `sha256`, `bytes`,
 `retrieved_at_utc`, and `fingerprinted_at_utc`. Reuse preserves a recorded
@@ -179,10 +193,13 @@ Both exposure groups must exist before processing. For example, using prepared
 local input files and a new destination:
 
 ```bash
-.venv/bin/python code/run_analysis.py --sample data/derived/groups_13_14.csv --model-labels PATH_TO_CLASSIFICATION_RUN/labels.csv --reviews data/derived/groups_13_14_human_decisions.csv --output-dir output/new_analysis_run --plot
+.venv/bin/python code/run_analysis.py --sample data/derived/new_groups_13_14.csv --model-labels PATH_TO_NEW_CLASSIFICATION_RUN/labels.csv --reviews data/derived/new_groups_13_14_human_decisions.csv --output-dir output/new_analysis_run --plot
 ```
 
-Replace the classification path with a selected saved run. Defaults are
+Use the classification directory and human decisions from step 2 for the sample
+created in step 1. If you already ran standalone binary preparation, replace
+`--model-labels` and `--reviews` with
+`--labels data/derived/new_reviewed_exposure.csv`. Defaults are
 FY2017–2025, awarding DoD, and `data/raw/usaspending`. `--fy`, `--agency`, and
 `--raw-dir` are configurable; years must be consecutive and include FY2017–2022.
 The leader baseline remains FY2017–2021 and the regression reference remains

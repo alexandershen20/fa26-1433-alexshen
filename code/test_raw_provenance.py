@@ -69,6 +69,31 @@ class RawProvenanceTests(unittest.TestCase):
         self.assertIsNone(self.record()["archive"]["retrieved_at_utc"])
         self.assertEqual(self.record()["archive"]["sha256"], hashlib.sha256(self.contents).hexdigest())
 
+    def test_zip_without_record_stops_before_network_and_stays_untouched(self):
+        original_record = self.record_path.read_bytes()
+        self.record_path.unlink()
+        original_stat = self.archive.stat()
+        with patch.object(downloader, "api_json", side_effect=AssertionError("network")) as api, \
+                patch.object(downloader, "urlopen", side_effect=AssertionError("network")) as download, \
+                redirect_stdout(io.StringIO()), \
+                self.assertRaisesRegex(ValueError, "existing ZIP has no matching request.json.*--raw-dir"):
+            downloader.download_year(2021, ["1305"], "awarding", self.raw)
+        api.assert_not_called()
+        download.assert_not_called()
+        self.assertEqual(self.archive.read_bytes(), self.contents)
+        self.assertEqual(self.archive.stat().st_mtime_ns, original_stat.st_mtime_ns)
+        self.assertEqual({path.name for path in self.folder.iterdir()}, {"download.zip"})
+        with self.assertRaises(FileNotFoundError):
+            validate_downloads(self.raw, [2021], ["1305"], "awarding")
+
+        # Restoring the original record allows normal reuse without a new job.
+        self.record_path.write_bytes(original_record)
+        with patch.object(downloader, "api_json", side_effect=AssertionError("network")), \
+                patch.object(downloader, "urlopen", side_effect=AssertionError("network")), \
+                redirect_stdout(io.StringIO()):
+            downloader.download_year(2021, ["1305"], "awarding", self.raw)
+        self.assertEqual(self.archive.read_bytes(), self.contents)
+
     def test_replacement_zip_is_rejected_when_fingerprint_exists(self):
         self.archive.write_bytes(make_zip("200"))
         with self.assertRaisesRegex(ValueError, "ZIP differs"):

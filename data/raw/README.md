@@ -45,6 +45,10 @@ Folder PSCs are uppercased, deduplicated, and sorted. Expanded-sample folder
 names contain the entire selected code list, not just the group prefixes.
 `--raw-dir` selects another root. `run_analysis.py --download` invokes the same
 downloader using the sample CSV's codes, selected years, agency, and raw root.
+When the folder name would exceed 255 bytes, all downloaders and readers use
+`fyYEAR_AGENCY_psc-sha256-DIGEST` instead. The digest is the full SHA-256 of
+the sorted, deduplicated, hyphen-joined PSC list; `request.json` retains the full
+list. Existing shorter folder names, including the release bundle, are preserved.
 
 `request.json` records the request payload and returned job file name/URL.
 New downloader runs also store an `archive` record with the ZIP's SHA-256,
@@ -60,6 +64,10 @@ after checking that a CSV exists and archive integrity passes. A new transfer
 uses `download.zip.part` and is renamed only after checks pass. Interrupted
 transfers restart; saved jobs and completed years are reused on rerun. A corrupt
 existing ZIP stops execution rather than being silently replaced.
+An existing ZIP without `request.json` also stops before contacting USAspending,
+leaving the ZIP untouched. Restore its original matching record, or download a
+new extract into a separate directory using `--raw-dir`; a new request record
+cannot establish the source of an older ZIP.
 
 ZIP integrity does not validate source coverage. Cleaning separately checks
 transaction keys, recipient UEIs, PSCs, dates, and amounts. The ZIP may contain

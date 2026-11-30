@@ -29,6 +29,7 @@ import sys
 from zipfile import BadZipFile
 
 from audit_parents import RAW_DIR, prime_rows
+from raw_paths import raw_folder
 
 
 FIELDS = ["recipient_uei", "recipient_name", "recipient_parent_uei",
@@ -65,7 +66,7 @@ def main():
 
     observations = {}
     for year in years:
-        source = RAW_DIR / f"fy{year}_{args.agency}_{'-'.join(codes)}" / "download.zip"
+        source = raw_folder(RAW_DIR, year, codes, args.agency) / "download.zip"
         for row in prime_rows(source, set(FIELDS) | {"action_date"}):
             observed = date.fromisoformat(row["action_date"])
             fiscal_year = observed.year + (observed.month >= 10)

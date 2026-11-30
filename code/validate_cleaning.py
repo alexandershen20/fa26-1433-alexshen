@@ -24,6 +24,7 @@ import zipfile
 # Keep this read-only check from creating an import cache.
 sys.dont_write_bytecode = True
 from clean_usaspending import OUTPUT_PATH, RAW_DIR, prime_rows
+from raw_paths import raw_folder
 
 
 def amount(value):
@@ -73,7 +74,7 @@ def main():
             clean_recipients[key] = dollars
 
     for year in years:
-        path = args.raw_dir / f"fy{year}_{args.agency}_{'-'.join(codes)}" / "download.zip"
+        path = raw_folder(args.raw_dir, year, codes, args.agency) / "download.zip"
         for row in prime_rows(path):
             date = datetime.strptime(row["action_date"], "%Y-%m-%d").date()
             group = (row["product_or_service_code"].strip(), date.year + (date.month >= 10))

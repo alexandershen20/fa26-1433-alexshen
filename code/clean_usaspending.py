@@ -26,6 +26,8 @@ import re
 import sys
 import zipfile
 
+from raw_paths import raw_folder
+
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data/raw/usaspending"
@@ -70,7 +72,7 @@ def main():
     seen_keys = set()
     count = zero_count = negative_count = 0
     for year in sorted(set(args.fy)):
-        path = args.raw_dir / f"fy{year}_{args.agency}_{'-'.join(codes)}" / "download.zip"
+        path = raw_folder(args.raw_dir, year, codes, args.agency) / "download.zip"
         for row_number, row in enumerate(prime_rows(path), start=1):
             context = f"FY{year}, prime row {row_number}"
             count += 1
