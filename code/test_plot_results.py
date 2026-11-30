@@ -15,6 +15,7 @@ import unittest
 from unittest.mock import patch
 
 import plot_results
+from run_regressions import load_panel
 
 
 class PlotInputTests(unittest.TestCase):
@@ -75,6 +76,25 @@ class PlotInputTests(unittest.TestCase):
         panel = self.run / "outcome_panel.csv"
         panel.write_bytes(panel.read_bytes().replace(b"0.2", b"0.3", 1))
         self.assert_rejected("outcome_panel.csv differs")
+
+    def test_literal_pscs_match_regression_and_reach_figures(self):
+        for key, filename in [("panel", "outcome_panel.csv"), ("labels", "analysis_exposure.csv")]:
+            path = self.run / filename
+            content = path.read_bytes().replace(b"1305", b"NULL").replace(b"1310", b"0001")
+            path.write_bytes(content)
+            self.summary["inputs"][key]["sha256"] = hashlib.sha256(content).hexdigest()
+        self.save_summary()
+        regression_panel, _ = load_panel(self.run / "outcome_panel.csv",
+                                         self.run / "analysis_exposure.csv")
+        with patch.object(plot_results, "plot_pre_trends", wraps=plot_results.plot_pre_trends) as trends, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.run_plotter()
+        plotted_panel = trends.call_args.args[0]
+        self.assertEqual(set(plotted_panel["psc"]), {"NULL", "0001"})
+        self.assertEqual(plotted_panel[["psc", "fiscal_year", "exposed"]].to_dict("records"),
+                         regression_panel[["psc", "fiscal_year", "exposed"]].to_dict("records"))
+        for name in ["event_study_coefficients.png", "pre_invasion_trends.png"]:
+            self.assertEqual((self.run / "figures" / name).read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
 
     def test_swapped_labels_with_unchanged_group_counts_are_rejected(self):
         self.write_csv("analysis_exposure.csv", ["psc", "exposed"], [["1305", 1], ["1310", 0]])

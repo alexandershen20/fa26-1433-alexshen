@@ -1,17 +1,18 @@
-"""Check cleaned keys, positive amounts, and exact PSC/FY totals against raw data.
+"""Check cleaned keys, positive amounts, and exact recipient/PSC/FY raw totals.
 
 After approving execution, run from the repository root:
     .venv/bin/python code/validate_cleaning.py --fy 2017 2018 2019 2020 2021 2022 2023 2024 2025 --psc 1305 1310 1315 --agency awarding
 
 Reads saved prime transactions and data/derived/recipient_psc_fy.csv.
 Reuses only the cleaner's ZIP reader and paths, independently sums positive raw
-obligations by PSC/FY, and compares using Decimal (no rounding tolerance).
-Makes no network requests and writes no files. Does not repeat the full raw
-data audit or verify how dollars are allocated among recipients within a PSC/FY.
+obligations by recipient UEI/PSC/FY and PSC/FY, and compares using Decimal
+(no rounding tolerance). Makes no network requests and writes no files.
+Does not repeat the full raw data audit.
 Use --raw-dir and --input to validate another sample's files.
 """
 
 import argparse
+from collections import defaultdict
 import csv
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -49,6 +50,8 @@ def main():
 
     raw_totals = {(psc, year): Decimal(0) for psc in codes for year in years}
     clean_totals = raw_totals.copy()
+    raw_recipients = defaultdict(Decimal)
+    clean_recipients = {}
     keys = set()
     with args.input.open(encoding="utf-8", newline="") as source:
         reader = csv.DictReader(source)
@@ -67,6 +70,7 @@ def main():
             if dollars <= 0:
                 raise ValueError(f"Cleaned line {line}: amount must be positive")
             clean_totals[group] += dollars
+            clean_recipients[key] = dollars
 
     for year in years:
         path = args.raw_dir / f"fy{year}_{args.agency}_{'-'.join(codes)}" / "download.zip"
@@ -77,14 +81,26 @@ def main():
                 raise ValueError(f"Raw group outside selected sample: {group}")
             dollars = amount(row["federal_action_obligation"])
             if dollars > 0:
+                uei = (row["recipient_uei"] or "").strip()
+                if re.fullmatch(r"[A-Z0-9]{12}", uei) is None:
+                    raise ValueError(f"Raw positive obligation has missing or invalid recipient UEI: {uei!r}")
                 raw_totals[group] += dollars
+                raw_recipients[uei, *group] += dollars
 
     differences = [f"{psc}/FY{year}: raw={raw_totals[psc, year]}, cleaned={clean_totals[psc, year]}"
                    for psc, year in raw_totals if raw_totals[psc, year] != clean_totals[psc, year]]
     if differences:
         raise ValueError("PSC/FY totals differ: " + "; ".join(differences))
+    for key in sorted(raw_recipients.keys() | clean_recipients.keys()):
+        raw = raw_recipients.get(key, Decimal(0))
+        cleaned = clean_recipients.get(key, Decimal(0))
+        if raw != cleaned:
+            uei, psc, year = key
+            raise ValueError(f"Recipient/PSC/FY totals differ at {uei}/{psc}/FY{year}: "
+                             f"raw={raw}, cleaned={cleaned}")
     print(f"PASS: {len(keys):,} unique recipient/PSC/FY rows; all amounts positive; "
-          f"all {len(raw_totals)} PSC/FY totals exactly match positive raw obligations.")
+          f"all recipient/PSC/FY totals and {len(raw_totals)} PSC/FY totals "
+          "exactly match positive raw obligations.")
 
 
 if __name__ == "__main__":

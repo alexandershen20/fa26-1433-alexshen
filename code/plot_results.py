@@ -135,8 +135,9 @@ def main():
     if not coefficients.index.sort_values().equals(expected.sort_values()):
         parser.error("Expected one coefficient per outcome and non-reference year.")
 
-    labels = pd.read_csv(io.BytesIO(inputs["labels"]), dtype={"psc": str})
-    panel = pd.read_csv(io.BytesIO(inputs["panel"]), dtype={"psc": str})
+    # Match regression's literal PSC parsing, including codes such as NULL.
+    labels = pd.read_csv(io.BytesIO(inputs["labels"]), dtype={"psc": str}, keep_default_na=False)
+    panel = pd.read_csv(io.BytesIO(inputs["panel"]), dtype={"psc": str}, keep_default_na=False)
     expected = pd.MultiIndex.from_product([labels["psc"], years])
     group_sizes = labels["exposed"].value_counts().to_dict()
     if (

@@ -112,7 +112,9 @@ merely to accept an unverified coefficient file.
 
 For the current source checkout, `make reproduce` combines input verification,
 this full rebuild with figures, and byte-for-byte comparison of all 13 reference
-CSVs. Its default destination is `output/groups_13_14_final/`; use
+CSVs listed in the committed manifest. The comparison requires exactly 13 listed
+reference CSVs, ignores unrelated files, and reports missing or different files.
+Its default destination is `output/groups_13_14_final/`; use
 `make reproduce OUTPUT=output/another_final_run` for a new destination. Complete
 environment setup and extract the bundle first. It stops on any mismatch and
 preserves the generated files for inspection. Metadata and PNG bytes are not

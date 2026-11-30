@@ -19,7 +19,7 @@ No script installs dependencies.
 | `classify_exposure.py` | Preview, price, or explicitly run a two-question EDSL suitability survey, preserving versioned inputs and results. |
 | `prepare_exposure.py` | Apply recorded human decisions to model labels and write binary exposure with both sources' justifications. |
 | `clean_usaspending.py` | Validate prime transactions and sum positive obligations by recipient UEI, PSC, and fiscal year. |
-| `validate_cleaning.py` | Check aggregate keys/amounts and independently reconcile PSC/year positive-obligation totals to the raw transactions. |
+| `validate_cleaning.py` | Check aggregate keys/amounts and independently reconcile recipient/PSC/year and PSC/year positive-obligation totals to the raw transactions. |
 | `calculate_concentration.py` | Calculate recipient HHI, supplier count, and total positive obligations. |
 | `calculate_baseline_leader.py` | Select each PSC's fixed FY2017–2021 recipient leader and calculate its annual share. |
 | `build_outcome_panel.py` | Join the two outcome files on unique, matching PSC/year keys, preserving their values. |
@@ -28,6 +28,7 @@ No script installs dependencies.
 | `run_pilot.py` | Rebuild the fixed three-PSC pilot from saved downloads, running tests first. |
 | `run_analysis.py` | Orchestrate label preparation, tests, optional downloads, cleaning, validation, baseline eligibility, outcomes, and regressions; add `--plot` to generate both figures in the same run. |
 | `verify_replication_inputs.py` | Check an extracted release bundle's listed file sizes and SHA-256 fingerprints against a separately supplied manifest; no network requests or analysis execution. |
+| `compare_replication_outputs.py` | Compare rebuilt outputs byte for byte against exactly 13 reference CSVs selected from the committed bundle manifest; ignore unlisted files. Called by `make reproduce`. |
 | `audit_parents.py` | Inspect parent identifiers and export review candidates, or print a recipient-identifier audit with `--recipient`. |
 | `build_parent_candidates.py` | Propose exact identifier/normalized-name links from raw recipient/parent profiles for review. |
 | `group_parent_review.py` | Add candidate groups to the existing parent-review CSV while preserving its rows and columns. |
@@ -241,10 +242,12 @@ It sums positive values with `Decimal` and validates all input before opening
 its output. It does not verify UEI registration or independently re-audit agency
 membership; the agency restriction comes from the download request.
 
-`validate_cleaning.py` independently sums raw positive obligations by PSC/year
-and requires exact Decimal equality with cleaned totals, unique aggregate keys,
-and positive amounts. It does not repeat the full cleaner audit or independently
-check the allocation among recipients within each PSC/year.
+`validate_cleaning.py` independently sums raw positive obligations by recipient
+UEI/PSC/year and PSC/year and requires exact Decimal equality with cleaned
+totals, unique aggregate keys, and positive amounts. It reports the first
+mismatched recipient key, including raw and cleaned amounts, so transfers of
+dollars between recipients fail even when PSC/year totals match. It does not
+repeat the full cleaner audit.
 
 HHI is `sum(recipient_amount ** 2) / total_amount ** 2`. Supplier count includes
 only recipients with positive amounts. The leader is the recipient with the
@@ -307,8 +310,10 @@ leader mean reversion remain interpretation limits.
 Required files are `regressions/summary.json`, `regressions/coefficients.csv`,
 `analysis_exposure.csv`, and `outcome_panel.csv`. The script checks coefficient
 year coverage, exposure-group counts against the summary, a full PSC/year panel,
-and outcome bounds. It reads those files rather than rerunning regressions;
-before parsing the panel, labels, and coefficients, it verifies their exact bytes
+and outcome bounds. It reads those files rather than rerunning regressions.
+PSC codes are preserved as literal text, including leading zeros and `NULL`,
+using the same missing-value parsing rule as regression.
+Before parsing the panel, labels, and coefficients, it verifies their exact bytes
 against SHA-256 fingerprints in `regressions/summary.json`. Changed files or missing
 fingerprints stop plotting before creating or overwriting figures. It checks
 fingerprints rather than recorded absolute paths, so a saved run can be moved.
