@@ -112,6 +112,39 @@ class RawProvenanceTests(unittest.TestCase):
         self.assertIsNone(second["retrieved_at_utc"])
         self.assertEqual(self.record_path.read_bytes(), request_bytes)
 
+    def test_failed_job_can_be_preserved_and_restarted_without_redownloading_completed_year(self):
+        completed_record = self.record_path.read_bytes()
+        completed_zip = self.archive.read_bytes()
+        job = {"file_name": "failed.zip", "file_url": "https://example.invalid/failed.zip"}
+        failed_folder = self.raw / "fy2022_awarding_1305"
+        failed_record = failed_folder / "request.json"
+        with patch.object(downloader, "api_json", side_effect=[job, {"status": "failed", "message": "Try again"}]), \
+                patch.object(downloader, "urlopen", side_effect=AssertionError("download")), \
+                redirect_stdout(io.StringIO()), self.assertRaises(ValueError) as error:
+            downloader.download_year(2022, ["1305"], "awarding", self.raw)
+        self.assertIn(str(failed_record), str(error.exception))
+        self.assertIn("request.failed-1.json", str(error.exception))
+        self.assertIn("completed years will be reused", str(error.exception))
+        self.assertFalse((failed_folder / "download.zip").exists())
+        original_failed = failed_record.read_bytes()
+        backup = failed_folder / "request.failed-1.json"
+        failed_record.rename(backup)
+        fresh_job = {"file_name": "fresh.zip", "file_url": "https://example.invalid/fresh.zip"}
+        with patch("sys.argv", ["download_usaspending.py", "--fy", "2021", "2022", "--psc", "1305",
+                                "--agency", "awarding", "--raw-dir", str(self.raw)]), \
+                patch.object(downloader, "api_json", side_effect=[fresh_job, {"status": "finished"}]) as api, \
+                patch.object(downloader, "urlopen", return_value=io.BytesIO(self.contents)) as download, \
+                redirect_stdout(io.StringIO()):
+            downloader.main()
+        self.assertEqual(api.call_count, 2)
+        self.assertEqual(api.call_args_list[0].args[1]["filters"]["time_period"][0]["start_date"], "2021-10-01")
+        download.assert_called_once()
+        self.assertEqual(backup.read_bytes(), original_failed)
+        self.assertEqual(json.loads(failed_record.read_text())["file_name"], "fresh.zip")
+        self.assertEqual(self.archive.read_bytes(), completed_zip)
+        self.assertEqual(self.record()["request"], json.loads(completed_record)["request"])
+        self.assertEqual(len(validate_downloads(self.raw, [2021, 2022], ["1305"], "awarding")), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

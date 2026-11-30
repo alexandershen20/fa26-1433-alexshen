@@ -16,6 +16,7 @@ No script installs dependencies.
 |---|---|
 | `download_usaspending.py` | Request DoD prime-contract transaction downloads for explicit years, PSCs, and awarding/funding agency; save and check ZIPs and reuse completed files. |
 | `raw_paths.py` | Share raw-download folder naming across downloading and readers; use a PSC-list SHA-256 when the historical name would exceed 255 bytes. |
+| `analysis_settings.py` | Define baseline years once for sample eligibility, fixed-leader selection, required-year checks, and run metadata. |
 | `build_psc_inputs.py` | Extract selected active PSC entries from the saved October 2020 catalog into `psc,title,definition`. |
 | `classify_exposure.py` | Preview, price, or explicitly run a two-question EDSL suitability survey, preserving versioned inputs and results. |
 | `prepare_exposure.py` | Apply recorded human decisions to model labels and write binary exposure with both sources' justifications. |
@@ -158,6 +159,29 @@ retrieval time and rejects bytes that differ from a recorded fingerprint.
 Historical files get a current fingerprint but keep retrieval time `null` when
 it was never recorded. Fingerprint time is not substituted for retrieval time.
 
+### Recover a failed download job
+
+If USAspending reports `Download job: failed`, an ordinary retry polls the same
+saved job. To request a fresh extract for that year:
+
+1. Locate the exact `request.json` path printed in the error. Confirm that
+   `download.zip` is absent in that folder. If a completed ZIP exists, keep its
+   request record with it and investigate the inconsistency instead.
+2. Move only that failed year's `request.json` to an unused backup name in the
+   same folder, such as `request.failed-1.json`. Keep the backup for provenance;
+   choose a different name if that backup already exists. Leave every completed
+   year's ZIP and `request.json` together and unchanged.
+3. Rerun the same `download_usaspending.py` command, including its original
+   years, exact PSC list, agency, and `--raw-dir` when used. The missing active
+   record starts a new job for the failed year; completed years are reused.
+   Any `download.zip.part` is replaced when the new transfer begins.
+
+This procedure also applies to the short hashed folder names used for large
+samples; use the error's path rather than reconstructing it. If the failure came
+from `run_analysis.py --download`, rerun that analysis command with a new
+`--output-dir` after moving the failed record aside. The partial analysis output
+remains available for inspection, and completed raw downloads are still reused.
+
 The cleaner reads only CSV members whose names contain `PrimeTransactions`;
 it ignores subaward CSVs. Keep combined-PSC downloads separate from overlapping
 single-PSC or alternate-agency extracts. Source data can change between live
@@ -196,6 +220,16 @@ local input files and a new destination:
 .venv/bin/python code/run_analysis.py --sample data/derived/new_groups_13_14.csv --model-labels PATH_TO_NEW_CLASSIFICATION_RUN/labels.csv --reviews data/derived/new_groups_13_14_human_decisions.csv --output-dir output/new_analysis_run --plot
 ```
 
+With `--model-labels`, the runner requires a completed classifier `manifest.json`
+beside the labels and compares its `input_sha256` to the exact selected sample
+bytes before preparing exposure, downloading, or creating outputs. Changed titles,
+definitions, formatting, or row order require the original matching sample or a
+matching classification run, even if PSC codes are unchanged. If the manifest
+is stored separately, supply `--classification-manifest PATH_TO_MANIFEST`.
+The manifest is copied to `classification_manifest.json` in the analysis output
+and recorded among the run's input paths/hashes. Separately prepared binary
+inputs supplied with `--labels` do not require a classifier manifest.
+
 Use the classification directory and human decisions from step 2 for the sample
 created in step 1. If you already ran standalone binary preparation, replace
 `--model-labels` and `--reviews` with
@@ -204,6 +238,11 @@ FY2017–2025, awarding DoD, and `data/raw/usaspending`. `--fy`, `--agency`, and
 `--raw-dir` are configurable; years must be consecutive and include FY2017–2022.
 The leader baseline remains FY2017–2021 and the regression reference remains
 FY2021 regardless of the selected range.
+The baseline is defined once as `BASELINE_YEARS` in `analysis_settings.py`.
+Eligibility and leader selection read that setting; the runner requires those
+years and records both `baseline_years` and a derived eligibility description
+in the run manifest. The regression reference and transition years remain
+separate statistical settings.
 
 Without `--download`, exact-sample ZIPs and matching request records must already
 exist and are checked before the run directory is created. With `--download`,
@@ -396,7 +435,7 @@ the downloader and cleaner, they do not accept `--raw-dir`.
 | Catalog extractor | `--source`, `--output` |
 | Classifier | `--input`, `--prompt`, `--runs-dir` |
 | Exposure preparation | `--labels`, `--reviews`, `--output` |
-| Expanded runner | `--sample`, `--labels` or `--model-labels`, `--reviews`, `--raw-dir`, `--output-dir` |
+| Expanded runner | `--sample`, `--labels` or `--model-labels`, `--classification-manifest`, `--reviews`, `--raw-dir`, `--output-dir` |
 | Regression | `--panel`, `--labels`, `--output-dir` |
 | Plotter | `--run-dir`, `--output-dir` |
 | Replication-input verifier | Required `--bundle-dir` and `--manifest`; reads listed files without modifying them. |

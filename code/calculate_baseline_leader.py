@@ -25,11 +25,12 @@ from pathlib import Path
 import re
 import sys
 
+import analysis_settings
+
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data/derived"
 INPUT_PATH = DATA_DIR / "recipient_psc_fy.csv"
 OUTPUT_PATH = DATA_DIR / "baseline_leader_share.csv"
-BASELINE_YEARS = range(2017, 2022)
 
 
 def calculate_leader_shares(amounts, codes, years):
@@ -38,7 +39,7 @@ def calculate_leader_shares(amounts, codes, years):
     totals = {(psc, year): Decimal(0) for psc in codes for year in years}
     for (uei, psc, year), dollars in amounts.items():
         totals[psc, year] += dollars
-        if year in BASELINE_YEARS:
+        if year in analysis_settings.BASELINE_YEARS:
             baseline[psc][uei] += dollars
 
     leaders = {}
@@ -66,7 +67,7 @@ def calculate_leader_shares(amounts, codes, years):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Track fixed FY2017–2021 recipient leaders")
+    parser = argparse.ArgumentParser(description=f"Track fixed {analysis_settings.baseline_period()} recipient leaders")
     parser.add_argument("--fy", type=int, nargs="+", required=True)
     parser.add_argument("--psc", nargs="+", required=True)
     parser.add_argument("--input", type=Path, default=INPUT_PATH)
@@ -78,8 +79,8 @@ def main():
     codes = sorted(set(code.upper() for code in args.psc))
     if any(not 2001 <= year <= 9999 for year in years):
         parser.error("Each fiscal year must be between 2001 and 9999")
-    if not set(BASELINE_YEARS).issubset(years):
-        parser.error("Selected years must include the entire FY2017–2021 baseline")
+    if not set(analysis_settings.BASELINE_YEARS).issubset(years):
+        parser.error(f"Selected years must include the entire {analysis_settings.baseline_period()} baseline")
     if any(re.fullmatch(r"[A-Z0-9]{4}", code) is None for code in codes):
         parser.error("Each PSC must contain exactly four letters/digits")
 
@@ -111,7 +112,8 @@ def main():
         writer = csv.writer(target)
         writer.writerow(["psc", "fiscal_year", "baseline_leader_uei", "baseline_leader_procurement_share"])
         writer.writerows(results)
-    print(f"Selected {len(codes)} fixed recipient leaders using pooled FY2017–2021 positive obligations.")
+    print(f"Selected {len(codes)} fixed recipient leaders using pooled "
+          f"{analysis_settings.baseline_period()} positive obligations.")
     print(f"Wrote {len(results)} PSC/FY rows -> {args.output}")
     print(f"Baseline-leader procurement shares use the 0–1 scale; {undefined} are undefined.")
 

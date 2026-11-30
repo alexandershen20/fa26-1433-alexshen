@@ -6,6 +6,8 @@ Example, from the repository root:
 For multiple years, list them after --fy (for example, --fy 2020 2021 2022).
 Years run sequentially. Completed ZIPs are checked and reused. If a year fails,
 the script stops; repeat the same command to reuse completed work and resume.
+For a provider-reported failed job, preserve its request.json under a different
+name (only when download.zip is absent), then rerun to submit a fresh job.
 
 Requires only Python's standard library. Saves the unchanged ZIP and a small
 request/job record in data/raw/usaspending/. Repeat the command to resume.
@@ -149,7 +151,13 @@ def download_year(year, codes, agency, raw_dir=RAW_DIR):
         if state == "finished":
             break
         if state == "failed":
-            raise ValueError(f"USAspending job failed: {status.get('message')}")
+            raise ValueError(
+                f"USAspending job failed: {status.get('message')}. Saved request: {record_path}. "
+                f"To start a fresh job, confirm {archive} is absent, then move only this "
+                "request.json aside to an unused name such as request.failed-1.json and rerun "
+                "the same download command. Keep records for completed ZIPs in place; "
+                "completed years will be reused. See code/README.md, Recover a failed download job."
+            )
         if state not in {"ready", "running"}:
             raise ValueError(f"Unrecognized job status: {state}")
         time.sleep(10)

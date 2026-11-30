@@ -98,7 +98,7 @@ The current repository runner also supports a single command for analysis and
 both figures from these prepared inputs:
 
 ```bash
-.venv/bin/python -B code/run_analysis.py --sample data/replication/groups_13_14_20261102_173631/inputs/sample.csv --model-labels data/replication/groups_13_14_20261102_173631/inputs/model_labels.csv --reviews data/replication/groups_13_14_20261102_173631/inputs/human_decisions.csv --raw-dir data/replication/groups_13_14_20261102_173631/raw --output-dir output/groups_13_14_with_figures --plot
+.venv/bin/python -B code/run_analysis.py --sample data/replication/groups_13_14_20261102_173631/inputs/sample.csv --model-labels data/replication/groups_13_14_20261102_173631/inputs/model_labels.csv --classification-manifest data/replication/groups_13_14_20261102_173631/provenance/classification/manifest.json --reviews data/replication/groups_13_14_20261102_173631/inputs/human_decisions.csv --raw-dir data/replication/groups_13_14_20261102_173631/raw --output-dir output/groups_13_14_with_figures --plot
 ```
 
 This command uses the current source checkout. The historical source snapshot

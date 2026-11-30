@@ -11,6 +11,6 @@ check:
 # Requires the extracted release bundle; OUTPUT must not already exist.
 reproduce:
 	"$(PYTHON)" -B code/verify_replication_inputs.py --bundle-dir "$(BUNDLE)" --manifest replication/groups_13_14_20261102_173631/manifest.json
-	"$(PYTHON)" -B code/run_analysis.py --sample "$(BUNDLE)/inputs/sample.csv" --model-labels "$(BUNDLE)/inputs/model_labels.csv" --reviews "$(BUNDLE)/inputs/human_decisions.csv" --raw-dir "$(BUNDLE)/raw" --output-dir "$(OUTPUT)" --plot
+	"$(PYTHON)" -B code/run_analysis.py --sample "$(BUNDLE)/inputs/sample.csv" --model-labels "$(BUNDLE)/inputs/model_labels.csv" --classification-manifest "$(BUNDLE)/provenance/classification/manifest.json" --reviews "$(BUNDLE)/inputs/human_decisions.csv" --raw-dir "$(BUNDLE)/raw" --output-dir "$(OUTPUT)" --plot
 	"$(PYTHON)" -B code/compare_replication_outputs.py --bundle-dir "$(BUNDLE)" --output-dir "$(OUTPUT)" --manifest replication/groups_13_14_20261102_173631/manifest.json
 	@echo "PASS: all 13 reference CSVs reproduced byte for byte; both figures generated."

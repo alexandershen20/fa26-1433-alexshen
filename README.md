@@ -230,6 +230,10 @@ that successful classification. Then use a **new** output directory:
 .venv/bin/python code/run_analysis.py --sample data/derived/new_groups_13_14.csv --model-labels PATH_TO_NEW_CLASSIFICATION_RUN/labels.csv --reviews data/derived/new_groups_13_14_human_decisions.csv --output-dir output/new_analysis_run --plot
 ```
 
+Keep the classifier's `manifest.json` beside `labels.csv`. The runner checks that
+the completed classification used the exact selected sample bytes before analysis.
+Use `--classification-manifest PATH_TO_MANIFEST` if it is stored separately.
+
 Omit `--reviews` only when no Needs-review cases require resolution. Alternatively,
 if you completed standalone binary preparation in the guide, supply
 `--labels data/derived/new_reviewed_exposure.csv` instead of

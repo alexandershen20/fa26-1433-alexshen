@@ -9,6 +9,9 @@ Sample CSV requires unique four-character psc codes; other columns are allowed.
 Reviewed labels require the same PSCs and exposed=0/1, with both groups present.
 Alternatively supply --model-labels and optional --reviews. Recorded decisions
 are validated before processing; unresolved Needs review cases stop the run.
+Model labels require a completed classifier manifest with the selected sample's
+exact input SHA-256. Defaults to manifest.json beside the labels; use
+--classification-manifest when stored separately. Binary --labels is independent.
 Defaults: FY2017-2025, awarding-agency DoD, recipient-UEI suppliers.
 Requires completed downloader ZIPs and request.json records for the exact sample,
 unless --download is supplied to fetch/reuse them within this workflow.
@@ -38,10 +41,10 @@ import sys
 from prepare_exposure import prepare_labels
 from download_usaspending import archive_metadata
 from raw_paths import raw_folder
+import analysis_settings
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BASELINE_YEARS = set(range(2017, 2022))
 
 
 def read_codes(path):
@@ -56,6 +59,23 @@ def read_codes(path):
     if len(codes) != len(set(codes)):
         raise ValueError(f"{path}: duplicate PSC codes")
     return content, rows, sorted(codes)
+
+
+def verify_classification_sample(manifest_path, sample_bytes):
+    """Require a completed classifier run made from these exact sample bytes."""
+    if not manifest_path.is_file():
+        raise ValueError(f"Missing classifier manifest: {manifest_path}; keep labels with their "
+                         "manifest.json or supply --classification-manifest")
+    content = manifest_path.read_bytes()
+    manifest = json.loads(content)
+    if manifest.get("status") != "complete":
+        raise ValueError("Classifier manifest must describe a complete run")
+    if not manifest.get("input_sha256"):
+        raise ValueError("Classifier manifest has no input_sha256")
+    if manifest["input_sha256"] != hashlib.sha256(sample_bytes).hexdigest():
+        raise ValueError("Classifier input SHA-256 differs from the selected sample; "
+                         "use the original matching sample or classify the selected sample")
+    return content
 
 
 def validate_downloads(raw, years, codes, agency):
@@ -92,8 +112,8 @@ def select_analysis_sample(output, codes):
     """Select on baseline coverage only, after cleaned positive amounts validate."""
     with (output / "recipient_psc_fy.csv").open(encoding="utf-8", newline="") as source:
         baseline = {(row["psc"], int(row["fiscal_year"])) for row in csv.DictReader(source)
-                    if int(row["fiscal_year"]) in BASELINE_YEARS}
-    missing = {code: sorted(year for year in BASELINE_YEARS if (code, year) not in baseline)
+                    if int(row["fiscal_year"]) in analysis_settings.BASELINE_YEARS}
+    missing = {code: sorted(year for year in analysis_settings.BASELINE_YEARS if (code, year) not in baseline)
                for code in codes}
     eligible = [code for code in codes if not missing[code]]
     with (output / "sample_coverage.csv").open("x", encoding="utf-8", newline="") as target:
@@ -126,6 +146,8 @@ def main():
     label_input = parser.add_mutually_exclusive_group(required=True)
     label_input.add_argument("--labels", type=Path, help="Already-prepared binary exposure CSV")
     label_input.add_argument("--model-labels", type=Path, help="Saved three-category model labels")
+    parser.add_argument("--classification-manifest", type=Path,
+                        help="Classifier manifest; defaults to manifest.json beside --model-labels")
     parser.add_argument("--reviews", type=Path, help="Human decisions to apply with --model-labels")
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for this run")
     parser.add_argument("--raw-dir", type=Path, default=ROOT / "data/raw/usaspending")
@@ -136,17 +158,26 @@ def main():
     args = parser.parse_args()
     if args.reviews and not args.model_labels:
         parser.error("--reviews requires --model-labels")
+    if args.classification_manifest and not args.model_labels:
+        parser.error("--classification-manifest requires --model-labels")
     output, raw = args.output_dir.resolve(), args.raw_dir.resolve()
     if output.exists():
         parser.error("Output directory exists; select a new --output-dir")
     years = sorted(set(args.fy))
     if any(not 2001 <= year <= 9999 for year in years):
         parser.error("Fiscal years must be between 2001 and 9999")
-    if years != list(range(min(years), max(years) + 1)) or not set(range(2017, 2023)).issubset(years):
-        parser.error("Require consecutive fiscal years including FY2017-2022")
+    # Regression still requires its FY2021 reference and FY2022 transition year.
+    required_years = set(analysis_settings.BASELINE_YEARS) | {2021, 2022}
+    if years != list(range(min(years), max(years) + 1)) or not required_years.issubset(years):
+        parser.error(f"Require consecutive fiscal years including the {analysis_settings.baseline_period()} "
+                     "baseline and regression years FY2021 and FY2022")
     sample_bytes, _, codes = read_codes(args.sample)
     sources = {"sample": (args.sample, sample_bytes, "sample.csv")}
     if args.model_labels:
+        classification_manifest = args.classification_manifest or args.model_labels.parent / "manifest.json"
+        classification_bytes = verify_classification_sample(classification_manifest, sample_bytes)
+        sources["classification_manifest"] = (classification_manifest, classification_bytes,
+                                               "classification_manifest.json")
         labels = prepare_labels(args.model_labels, args.reviews)
         label_codes = sorted(row["psc"] for row in labels)
         sources["model_labels"] = (args.model_labels, args.model_labels.read_bytes(), "model_labels.csv")
@@ -190,7 +221,8 @@ def main():
         "supplier_definition": "recipient_uei", "raw_dir": str(raw), "download_requested": args.download,
         "plot_requested": args.plot,
         "raw_inputs": raw_inputs,
-        "eligibility_rule": "Positive procurement in each FY2017-2021 baseline year",
+        "baseline_years": list(analysis_settings.BASELINE_YEARS),
+        "eligibility_rule": f"Positive procurement in each {analysis_settings.baseline_period()} baseline year",
         "inputs": {name: {"path": str(path.resolve()), "sha256": hashlib.sha256(content).hexdigest()}
                    for name, (path, content, snapshot) in sources.items()},
         "python": sys.version, "completed_steps": [],

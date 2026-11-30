@@ -69,6 +69,14 @@ leaving the ZIP untouched. Restore its original matching record, or download a
 new extract into a separate directory using `--raw-dir`; a new request record
 cannot establish the source of an older ZIP.
 
+For a provider-reported failed job with no `download.zip`, preserve only that
+year's `request.json` under an unused backup name (for example,
+`request.failed-1.json`) and rerun the same download command. That submits a
+fresh job for the failed year while reusing completed years. Keep each completed
+ZIP's request record in place. See the
+[failed-job recovery steps](../../code/README.md#recover-a-failed-download-job)
+for exact instructions, including recovery during an expanded analysis run.
+
 ZIP integrity does not validate source coverage. Cleaning separately checks
 transaction keys, recipient UEIs, PSCs, dates, and amounts. The ZIP may contain
 prime-transaction and subaward CSVs; the cleaner reads only CSV members whose
