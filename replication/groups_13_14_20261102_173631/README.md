@@ -98,10 +98,15 @@ The current repository runner also supports a single command for analysis and
 both figures from these prepared inputs:
 
 ```bash
-.venv/bin/python -B code/run_analysis.py --sample data/replication/groups_13_14_20261102_173631/inputs/sample.csv --model-labels data/replication/groups_13_14_20261102_173631/inputs/model_labels.csv --classification-manifest data/replication/groups_13_14_20261102_173631/provenance/classification/manifest.json --reviews data/replication/groups_13_14_20261102_173631/inputs/human_decisions.csv --raw-dir data/replication/groups_13_14_20261102_173631/raw --output-dir output/groups_13_14_with_figures --plot
+.venv/bin/python -B code/run_analysis.py --sample data/replication/groups_13_14_20261102_173631/inputs/sample.csv --model-labels data/replication/groups_13_14_20261102_173631/inputs/model_labels.csv --classification-manifest data/replication/groups_13_14_20261102_173631/provenance/classification/manifest.json --replication-manifest replication/groups_13_14_20261102_173631/manifest.json --reviews data/replication/groups_13_14_20261102_173631/inputs/human_decisions.csv --raw-dir data/replication/groups_13_14_20261102_173631/raw --output-dir output/groups_13_14_with_figures --plot
 ```
 
 This command uses the current source checkout. The historical source snapshot
+predates label-output fingerprints. `--replication-manifest` supplies the
+committed bundle inventory so the current runner verifies the archived labels,
+sample, and classifier manifest before preparing exposure, without changing the
+historical files. Do not substitute an inventory from an untrusted download.
+The historical source snapshot
 inside the input archive does not have `--plot` or the newer plotter fingerprint
 checks. With the current scripts, plotting verifies the panel, labels, and
 coefficient CSV against the regression summary before writing either PNG.
@@ -114,6 +119,11 @@ For the current source checkout, `make reproduce` combines input verification,
 this full rebuild with figures, and byte-for-byte comparison of all 13 reference
 CSVs listed in the committed manifest. The comparison requires exactly 13 listed
 reference CSVs, ignores unrelated files, and reports missing or different files.
+It also requires the manifest-listed `reference/regressions/summary.json` and
+compares `pre_period_test_years` and `joint_pre_period_tests` with the rebuilt
+summary. Test years, F statistics, p-values, and numerator/denominator degrees
+of freedom must match exactly; unrelated metadata, paths, and JSON formatting
+may differ. Missing summaries or required test fields stop the comparison.
 Its default destination is `output/groups_13_14_final/`; use
 `make reproduce OUTPUT=output/another_final_run` for a new destination. Complete
 environment setup and extract the bundle first. It stops on any mismatch and

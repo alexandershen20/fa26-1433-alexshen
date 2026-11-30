@@ -42,6 +42,8 @@ from prepare_exposure import prepare_labels
 from download_usaspending import archive_metadata
 from raw_paths import raw_folder
 import analysis_settings
+from classification_provenance import verify_label_bytes
+from verify_replication_inputs import verify as verify_replication_bundle
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +78,20 @@ def verify_classification_sample(manifest_path, sample_bytes):
         raise ValueError("Classifier input SHA-256 differs from the selected sample; "
                          "use the original matching sample or classify the selected sample")
     return content
+
+
+def verify_archived_classification(sample_path, labels_path, classifier_path, inventory_path):
+    """Verify historical labels without adding fingerprints to archived manifests."""
+    root = labels_path.resolve().parent.parent
+    inventory_bytes = inventory_path.read_bytes()
+    inventory = json.loads(inventory_bytes)
+    listed = {entry["path"] for entry in inventory["files"]}
+    for path in (sample_path, labels_path, classifier_path):
+        relative = path.resolve().relative_to(root).as_posix()
+        if relative not in listed:
+            raise ValueError(f"Historical classification input is not listed in bundle inventory: {relative}")
+    verify_replication_bundle(root, inventory_path)
+    return inventory_bytes
 
 
 def validate_downloads(raw, years, codes, agency):
@@ -148,6 +164,8 @@ def main():
     label_input.add_argument("--model-labels", type=Path, help="Saved three-category model labels")
     parser.add_argument("--classification-manifest", type=Path,
                         help="Classifier manifest; defaults to manifest.json beside --model-labels")
+    parser.add_argument("--replication-manifest", type=Path,
+                        help="Trusted bundle inventory for historical labels without a classifier output hash")
     parser.add_argument("--reviews", type=Path, help="Human decisions to apply with --model-labels")
     parser.add_argument("--output-dir", type=Path, required=True, help="New directory for this run")
     parser.add_argument("--raw-dir", type=Path, default=ROOT / "data/raw/usaspending")
@@ -160,6 +178,8 @@ def main():
         parser.error("--reviews requires --model-labels")
     if args.classification_manifest and not args.model_labels:
         parser.error("--classification-manifest requires --model-labels")
+    if args.replication_manifest and not args.model_labels:
+        parser.error("--replication-manifest requires --model-labels")
     output, raw = args.output_dir.resolve(), args.raw_dir.resolve()
     if output.exists():
         parser.error("Output directory exists; select a new --output-dir")
@@ -176,11 +196,21 @@ def main():
     if args.model_labels:
         classification_manifest = args.classification_manifest or args.model_labels.parent / "manifest.json"
         classification_bytes = verify_classification_sample(classification_manifest, sample_bytes)
+        classification = json.loads(classification_bytes)
+        model_bytes = args.model_labels.read_bytes()
+        if args.replication_manifest:
+            inventory_bytes = verify_archived_classification(
+                args.sample, args.model_labels, classification_manifest, args.replication_manifest)
+            sources["replication_manifest"] = (args.replication_manifest, inventory_bytes, "replication_manifest.json")
+        # Historical inventories provide the missing output fingerprint. If a
+        # classifier hash exists, it must agree even on the bundle workflow.
+        if not args.replication_manifest or classification.get("outputs", {}).get("labels", {}).get("sha256"):
+            verify_label_bytes(classification, model_bytes)
         sources["classification_manifest"] = (classification_manifest, classification_bytes,
                                                "classification_manifest.json")
         labels = prepare_labels(args.model_labels, args.reviews)
         label_codes = sorted(row["psc"] for row in labels)
-        sources["model_labels"] = (args.model_labels, args.model_labels.read_bytes(), "model_labels.csv")
+        sources["model_labels"] = (args.model_labels, model_bytes, "model_labels.csv")
         if args.reviews:
             sources["human_decisions"] = (args.reviews, args.reviews.read_bytes(), "human_decisions.csv")
     else:

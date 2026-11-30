@@ -13,6 +13,7 @@ data/derived/recipient_psc_fy.csv with the selected sample. This is an input to
 recipient-entity concentration measures; the script does not calculate HHI.
 Requires only Python's standard library.
 Use --raw-dir and --output to select separate sample locations; defaults above remain unchanged.
+The output must not refer to any selected raw ZIP, including filesystem aliases.
 """
 
 import argparse
@@ -68,11 +69,19 @@ def main():
     if any(re.fullmatch(r"[A-Z0-9]{4}", code) is None for code in codes):
         parser.error("Each PSC must contain exactly four letters/digits")
 
+    inputs = {year: raw_folder(args.raw_dir, year, codes, args.agency) / "download.zip"
+              for year in sorted(set(args.fy))}
+    output_path = args.output.resolve()
+    for path in inputs.values():
+        if output_path == path.resolve() or (
+            args.output.exists() and path.exists() and args.output.samefile(path)
+        ):
+            parser.error(f"Output must not overwrite a selected raw ZIP: {path}; choose a separate --output CSV")
+
     totals = defaultdict(Decimal)
     seen_keys = set()
     count = zero_count = negative_count = 0
-    for year in sorted(set(args.fy)):
-        path = raw_folder(args.raw_dir, year, codes, args.agency) / "download.zip"
+    for year, path in inputs.items():
         for row_number, row in enumerate(prime_rows(path), start=1):
             context = f"FY{year}, prime row {row_number}"
             count += 1

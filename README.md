@@ -184,7 +184,11 @@ make reproduce
 
 It verifies the preserved inputs, runs the current pipeline through both figures,
 and requires all 13 generated CSVs to match the archived reference files byte for
-byte. Results go to `output/groups_13_14_final/`, which must not already exist.
+byte. It also requires `pre_period_test_years` and `joint_pre_period_tests` in
+`regressions/summary.json` to match the archived values exactly, including F
+statistics, p-values, and degrees of freedom. Machine-specific paths and other
+summary metadata are excluded from that comparison.
+Results go to `output/groups_13_14_final/`, which must not already exist.
 For another run, use `make reproduce OUTPUT=output/another_final_run`.
 This command uses saved inputs and labels without downloads or model calls.
 Metadata timestamps and paths vary; figures are regenerated but are not compared
@@ -232,6 +236,8 @@ that successful classification. Then use a **new** output directory:
 
 Keep the classifier's `manifest.json` beside `labels.csv`. The runner checks that
 the completed classification used the exact selected sample bytes before analysis.
+It also verifies the label file against the classifier's recorded SHA-256;
+changed or substituted labels stop the run before exposure preparation.
 Use `--classification-manifest PATH_TO_MANIFEST` if it is stored separately.
 
 Omit `--reviews` only when no Needs-review cases require resolution. Alternatively,

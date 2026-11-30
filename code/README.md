@@ -19,6 +19,7 @@ No script installs dependencies.
 | `analysis_settings.py` | Define baseline years once for sample eligibility, fixed-leader selection, required-year checks, and run metadata. |
 | `build_psc_inputs.py` | Extract selected active PSC entries from the saved October 2020 catalog into `psc,title,definition`. |
 | `classify_exposure.py` | Preview, price, or explicitly run a two-question EDSL suitability survey, preserving versioned inputs and results. |
+| `classification_provenance.py` | Verify label-output fingerprints for classifier reuse and analysis preparation. |
 | `prepare_exposure.py` | Apply recorded human decisions to model labels and write binary exposure with both sources' justifications. |
 | `clean_usaspending.py` | Validate prime transactions and sum positive obligations by recipient UEI, PSC, and fiscal year. |
 | `validate_cleaning.py` | Check aggregate keys/amounts and independently reconcile recipient/PSC/year and PSC/year positive-obligation totals to the raw transactions. |
@@ -30,7 +31,7 @@ No script installs dependencies.
 | `run_pilot.py` | Rebuild the fixed three-PSC pilot from saved downloads, running tests first. |
 | `run_analysis.py` | Orchestrate label preparation, tests, optional downloads, cleaning, validation, baseline eligibility, outcomes, and regressions; add `--plot` to generate both figures in the same run. |
 | `verify_replication_inputs.py` | Check an extracted release bundle's listed file sizes and SHA-256 fingerprints against a separately supplied manifest; no network requests or analysis execution. |
-| `compare_replication_outputs.py` | Compare rebuilt outputs byte for byte against exactly 13 reference CSVs selected from the committed bundle manifest; ignore unlisted files. Called by `make reproduce`. |
+| `compare_replication_outputs.py` | Compare exactly 13 manifest-listed CSVs byte for byte and require the summary's pre-period test years and joint-test results to match; ignore unrelated metadata and files. Called by `make reproduce`. |
 | `audit_parents.py` | Inspect parent identifiers and export review candidates, or print a recipient-identifier audit with `--recipient`. |
 | `build_parent_candidates.py` | Propose exact identifier/normalized-name links from raw recipient/parent profiles for review. |
 | `group_parent_review.py` | Add candidate groups to the existing parent-review CSV while preserving its rows and columns. |
@@ -97,6 +98,12 @@ Completed matching runs are validated and reused without API calls. Incomplete
 runs stop for inspection; responses from a different batch are not automatically
 reused. A run saves `inputs.csv`, `prompt.md`, `manifest.json`, `cache.json`, and,
 when produced successfully, `results.json` and `labels.csv`.
+New completed manifests record `outputs.labels.sha256` and `outputs.labels.bytes`.
+Reusing classifications checks the saved label bytes against that fingerprint
+before accepting them, without network access. Changed labels or a missing output
+fingerprint stop reuse; the script does not add a hash to previously unverified
+labels. Restore the original fingerprinted run, or explicitly classify into a new
+`--runs-dir` (which may incur model costs). Keep human changes in separate reviews.
 In the commands below, replace `PATH_TO_NEW_CLASSIFICATION_RUN` with the
 saved-run directory printed for this `new_groups_13_14.csv` input after a
 successful `--run`. Preview alone does not produce labels.
@@ -229,6 +236,17 @@ is stored separately, supply `--classification-manifest PATH_TO_MANIFEST`.
 The manifest is copied to `classification_manifest.json` in the analysis output
 and recorded among the run's input paths/hashes. Separately prepared binary
 inputs supplied with `--labels` do not require a classifier manifest.
+The runner also requires the selected model-label file to match
+`outputs.labels.sha256` before preparing exposure. A valid sample fingerprint
+alone does not establish that the supplied labels belong to that run.
+
+For the historical release, which predates classifier output fingerprints,
+`make reproduce` additionally supplies `--replication-manifest` with the committed
+bundle inventory. The runner verifies the bundle's file hashes and requires the
+selected sample, labels, and classifier manifest to be listed there before
+accepting the historical labels. It preserves a copy of that inventory as
+`replication_manifest.json`. Use the [replication guide](../replication/groups_13_14_20261102_173631/README.md)
+for this workflow; archived manifests are not rewritten to add fingerprints.
 
 Use the classification directory and human decisions from step 2 for the sample
 created in step 1. If you already ran standalone binary preparation, replace
@@ -297,6 +315,9 @@ These checks occur even for transactions excluded by the positive-only rule.
 It sums positive values with `Decimal` and validates all input before opening
 its output. It does not verify UEI registration or independently re-audit agency
 membership; the agency restriction comes from the download request.
+Before reading transactions or writing output, the cleaner rejects a custom
+`--output` that refers to any selected raw ZIP, including symlinks and hard links.
+Choose a separate CSV path; existing derived CSVs may still be replaced.
 
 `validate_cleaning.py` independently sums raw positive obligations by recipient
 UEI/PSC/year and PSC/year and requires exact Decimal equality with cleaned
@@ -435,7 +456,7 @@ the downloader and cleaner, they do not accept `--raw-dir`.
 | Catalog extractor | `--source`, `--output` |
 | Classifier | `--input`, `--prompt`, `--runs-dir` |
 | Exposure preparation | `--labels`, `--reviews`, `--output` |
-| Expanded runner | `--sample`, `--labels` or `--model-labels`, `--classification-manifest`, `--reviews`, `--raw-dir`, `--output-dir` |
+| Expanded runner | `--sample`, `--labels` or `--model-labels`, `--classification-manifest`, historical `--replication-manifest`, `--reviews`, `--raw-dir`, `--output-dir` |
 | Regression | `--panel`, `--labels`, `--output-dir` |
 | Plotter | `--run-dir`, `--output-dir` |
 | Replication-input verifier | Required `--bundle-dir` and `--manifest`; reads listed files without modifying them. |

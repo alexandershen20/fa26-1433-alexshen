@@ -35,6 +35,8 @@ from pathlib import Path
 import re
 import sys
 
+from classification_provenance import verify_label_bytes
+
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "data/derived/psc_classification_inputs.csv"
@@ -181,7 +183,9 @@ def main():
         manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
         if manifest.get("status") != "complete":
             raise ValueError("Existing run is incomplete; review it before any new paid attempt")
-        with (directory / "labels.csv").open(encoding="utf-8", newline="") as source:
+        label_bytes = (directory / "labels.csv").read_bytes()
+        verify_label_bytes(manifest, label_bytes)
+        with io.StringIO(label_bytes.decode("utf-8"), newline="") as source:
             reader = csv.DictReader(source)
             if reader.fieldnames != FIELDS:
                 raise ValueError("Saved label columns must be exactly psc,suitability,justification")
@@ -228,6 +232,8 @@ def main():
                     writer = csv.DictWriter(target, fieldnames=FIELDS)
                     writer.writeheader()
                     writer.writerows(labels)
+                label_bytes = (directory / "labels.csv").read_bytes()
+                manifest["outputs"] = {"labels": {"sha256": digest(label_bytes), "bytes": len(label_bytes)}}
                 manifest["status"] = "complete"
             finally:
                 # Preserve available responses even if execution/validation fails.
