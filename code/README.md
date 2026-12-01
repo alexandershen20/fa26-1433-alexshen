@@ -10,6 +10,23 @@ standard library. Classification uses EDSL (and its `python-dotenv` dependency),
 regression uses NumPy/pandas/statsmodels, and plotting uses pandas/Matplotlib.
 No script installs dependencies.
 
+## Current workflow and historical work
+
+For the final saved Group 13/14 results, follow the
+[replication guide](../replication/groups_13_14_20261102_173631/README.md) and run
+`make reproduce`. For a new expanded analysis, follow steps 1–3 and 5 below;
+skip the historical pilot in step 4.
+
+`run_pilot.py`, `audit_parents.py`, `build_parent_candidates.py`, and
+`group_parent_review.py` are retained to document the project's pilot and
+exploratory work. They can be ignored when reproducing the final results or
+running a new expanded analysis; neither workflow requires their outputs.
+The parent reports do not enter the recipient-level concentration measures.
+
+The cleaning, validation, concentration, baseline-leader, and outcome-panel
+scripts are shared with the current expanded workflow and remain in use.
+Their calculation tests also remain part of the current checks.
+
 ## Script inventory
 
 | Script | What it does |
@@ -28,13 +45,13 @@ No script installs dependencies.
 | `build_outcome_panel.py` | Join the two outcome files on unique, matching PSC/year keys, preserving their values. |
 | `run_regressions.py` | Fit separate annual exposure-by-year OLS models for HHI and leader share; save coefficients, inference, and model metadata. |
 | `plot_results.py` | Plot saved coefficients/intervals and pre-invasion exposure-group means from an expanded run. |
-| `run_pilot.py` | Rebuild the fixed three-PSC pilot from saved downloads, running tests first. |
+| `run_pilot.py` | Historical, optional: rebuild the fixed three-PSC pilot from saved downloads, running tests first. Not needed for final-result reproduction or expanded runs. |
 | `run_analysis.py` | Orchestrate label preparation, tests, optional downloads, cleaning, validation, baseline eligibility, outcomes, and regressions; add `--plot` to generate both figures in the same run. |
 | `verify_replication_inputs.py` | Check an extracted release bundle's listed file sizes and SHA-256 fingerprints against a separately supplied manifest; no network requests or analysis execution. |
 | `compare_replication_outputs.py` | Compare exactly 13 manifest-listed CSVs byte for byte and require the summary's pre-period test years and joint-test results to match; ignore unrelated metadata and files. Called by `make reproduce`. |
-| `audit_parents.py` | Inspect parent identifiers and export review candidates, or print a recipient-identifier audit with `--recipient`. |
-| `build_parent_candidates.py` | Propose exact identifier/normalized-name links from raw recipient/parent profiles for review. |
-| `group_parent_review.py` | Add candidate groups to the existing parent-review CSV while preserving its rows and columns. |
+| `audit_parents.py` | Historical exploration, optional: inspect parent identifiers and export review candidates, or print a recipient-identifier audit with `--recipient`. |
+| `build_parent_candidates.py` | Historical exploration, optional: propose exact identifier/normalized-name links from raw recipient/parent profiles for review. |
+| `group_parent_review.py` | Historical exploration, optional: add candidate groups to the existing parent-review CSV while preserving its rows and columns. |
 | `test_concentration.py` | Test known HHI values, scaling invariance, and an empty group. |
 | `test_baseline_leader.py` | Test pooled leader selection, separate PSCs, fixed leaders, zero/undefined annual shares, and exact ties. |
 | `test_plot_results.py` | Test relocated runs, changed outcomes, swapped labels with unchanged group counts, substituted coefficients with the same keys, and missing fingerprints using synthetic files. |
@@ -194,7 +211,12 @@ it ignores subaward CSVs. Keep combined-PSC downloads separate from overlapping
 single-PSC or alternate-agency extracts. Source data can change between live
 downloads, so preserve the original ZIPs for exact replication.
 
-## 4. Rebuild the fixed pilot
+## 4. Historical pilot (optional)
+
+This section preserves the original three-PSC workflow for reference. Skip it
+for final-result reproduction or a new expanded analysis; proceed directly to
+step 5 for a new expanded run. Running the pilot is not a setup or validation
+requirement for the current workflow.
 
 With the pilot's exact saved downloads present:
 
@@ -424,6 +446,10 @@ Raw-provenance tests use synthetic ZIPs and mocked network responses, with no
 live downloads. Run `.venv/bin/python -B code/test_raw_provenance.py` separately.
 
 ## Optional identifier audits and parent reports
+
+These scripts and reports are retained as historical exploratory work. They
+can be ignored for final-result reproduction and expanded analyses; their
+outputs do not feed into the final outcomes or regressions.
 
 These scripts are separate from both runners and never merge suppliers in the
 outcome data. They read saved raw ZIPs, using all transaction obligation signs.

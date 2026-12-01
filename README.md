@@ -201,6 +201,16 @@ For a new analysis, follow the workflows below.
 Run commands from the repository root after completing
 [environment setup](#environment-setup).
 
+To reproduce the final saved Group 13/14 results, follow the
+[replication guide](replication/groups_13_14_20261102_173631/README.md) and run
+`make reproduce`. The three-PSC pilot and exploratory parent-matching scripts
+are retained as historical work and can be ignored for final-result reproduction
+or a new expanded analysis. They are not prerequisites for those workflows.
+Shared cleaning, outcome-calculation, and validation scripts, together with their
+tests, remain part of the current expanded workflow.
+
+### Historical pilot (optional)
+
 For the fixed pilot, obtain the exact combined-PSC downloads, then rebuild the
 four derived CSVs:
 
@@ -213,6 +223,8 @@ The downloader contacts USAspending and reuses checked saved ZIPs. The pilot
 runner runs the two calculation test suites, cleaning, validation, concentration,
 leader shares, and panel merge. It replaces its four files in `data/derived/`;
 it does not classify PSCs or estimate regressions.
+
+### New expanded analyses
 
 For a new Group 13/14 sample, save the October 2020 PSC workbook as described in
 the [sample preparation guide](code/README.md#1-prepare-a-psc-sample), then extract
