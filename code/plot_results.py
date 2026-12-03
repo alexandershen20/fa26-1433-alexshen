@@ -149,17 +149,24 @@ def main():
     panel = panel.merge(labels[["psc", "exposed"]], on="psc", validate="many_to_one")
 
     figures = {
-        "event_study_coefficients.png": plot_coefficients(
+        "event_study_coefficients": plot_coefficients(
             coefficients, years, reference, transition, len(labels),
         ),
-        "pre_invasion_trends.png": plot_pre_trends(panel, reference, group_sizes),
+        "pre_invasion_trends": plot_pre_trends(panel, reference, group_sizes),
     }
     output.mkdir(parents=True, exist_ok=True)
-    for filename, fig in figures.items():
-        path = output / filename
-        fig.savefig(path, dpi=240, facecolor="white")
+    for name, fig in figures.items():
+        png = output / f"{name}.png"
+        fig.savefig(png, dpi=240, facecolor="white")
+        print(png)
+
+        # The paper supplies captions and notes. Keep the standalone PNG as drawn.
+        for annotation in list(fig.texts):
+            annotation.remove()
+        pdf = output / f"{name}.pdf"
+        fig.savefig(pdf, bbox_inches="tight", facecolor="white")
+        print(pdf)
         plt.close(fig)
-        print(path)
 
 
 if __name__ == "__main__":

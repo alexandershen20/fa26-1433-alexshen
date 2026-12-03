@@ -1,0 +1,32 @@
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{placeins}
+
+\newcommand{\stat}[1]{\input{results/#1.txt}\unskip}
+
+\newcommand{\tbl}[3][]{%
+  \begin{table}[htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{5pt}%
+    \caption{#3}\label{tbl:#2}%
+    \input{results/#2.tex}%
+    \if\relax\detokenize{#1}\relax\else
+      \par\smallskip
+      \parbox{\linewidth}{\footnotesize\raggedright\textit{Notes.} #1}%
+    \fi
+  \end{table}%
+}
+
+\newcommand{\fig}[3][]{%
+  \begin{figure}[htbp]
+    \centering
+    \caption{#3}\label{fig:#2}%
+    \smallskip
+    \includegraphics[width=\linewidth]{../figures/#2.pdf}%
+    \if\relax\detokenize{#1}\relax\else
+      \par\smallskip
+      \parbox{\linewidth}{\footnotesize\raggedright\textit{Notes.} #1}%
+    \fi
+  \end{figure}%
+}

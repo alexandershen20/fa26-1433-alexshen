@@ -1,0 +1,456 @@
+---
+title: U.S. defense procurement concentration after the invasion of Ukraine
+author: Alexander Shen
+bibliography: references.bib
+nocite: '@openai-gpt56sol'
+format:
+  pdf:
+    documentclass: article
+    number-sections: true
+    include-in-header: results.tex
+---
+
+# Introduction
+
+In the face of a sudden increase in demand, buyers need suppliers that are able to
+deliver goods reliably and on time. Established suppliers may have an advantage in this
+arena because they already have production lines in place and experience in
+distribution. However, if those suppliers are nearing capacity, buyers may be forced to
+turn to less established players. Therefore, a surge in demand can concentrate
+purchasing among fewer suppliers or spread it more evenly.
+
+The 2022 Russian invasion of Ukraine provides a unique opportunity to study this
+phenomenon. After the U.S. transferred weapons from its stockpiles to Ukraine, the DoD
+needed to replace its depleted supply. Who receives the new DoD contract orders
+determines whether increased demand relies on a more concentrated set of suppliers or
+spreads procurement more widely. Certain defense products were more relevant to
+Ukraine’s military needs. Thus, the conflict allows for exploration of whether market
+concentration in product categories more suitable to the military effort changed
+differently than in categories less suitable to Ukraine’s defense.
+
+The regression estimates suggest that after the invasion, contract award dollars become
+more concentrated in categories that were better suited to Ukraine’s defense relative to
+less suitable categories. This finding was most noticeable in fiscal years 2022 and
+2023. By FY2025 the effect of increased demand on market concentration appeared to fade.
+However, evidence on which firms gained share is weaker. The leading suppliers in each
+category were already moving differently between the two suitability groups prior to the
+invasion. This makes it difficult to tell whether those suppliers were driving the
+initial increase in concentration.
+
+This paper connects research on defense procurement to a broader question about how
+contracts are allocated in periods of sudden demand increases. Prior work by @draca2013
+found that higher defense procurement during the Reagan buildup increased supplier
+patenting and research & development. @carril2020 found that merger-driven concentration
+increased the share of DoD spending awarded without competition or single-bid offers.
+Together, their work demonstrates why the procurement distribution across product
+suppliers matters for how the government awards contracts. This paper examines the
+relationship in the opposite direction by asking how an increase in government demand
+reshapes the distribution of contract dollars and whether that shift persists.
+
+Past research on procurement auctions offer reasoning behind why the procurement
+response might shift over time. @jofrebonet2003 found that in California highway
+construction, contractors with more unfinished work are less likely to be awarded
+additional contracts. This finding highlights the impact of short-run capacity
+constraints. An existing supplier’s ability to absorb the additional contract awards
+falls as its backlog grows. If other firms in the market have spare capacity, they may
+gain a larger share of the additional orders. Thus, the initial procurement response
+depends on the production capacity of the existing suppliers in the category.
+
+Literature on investment under uncertainty explains why expansions in production
+capacity may take longer than expected. @pindyck1991 shows findings that when an initial
+investment is costly to reverse, firms may benefit from waiting until more is known
+about future demand strength. Applying this to defense procurement, investments in
+specialized production equipment or supplier qualification can be difficult to recover
+if the demand for specific products decreases. Multiyear contracts and reliable future
+demand makes justifications for such investments more sound. These mechanisms provide a
+possible explanation for the pattern of market concentration seen in the contract data
+from the DoD. Establishing whether the later decline in concentration back to
+pre-invasion levels arose from new entry or capacity expansion would require further
+evidence on which specific suppliers entered or expanded.
+
+# Background
+
+The 2022 Russian invasion of Ukraine created a demand shock for U.S. defense suppliers.
+Many defense products were transferred from U.S. stockpiles to support Ukraine’s
+defense, so the DoD needed to replace them. That need raised the questions of how
+quickly the DoD could respond by placing contract orders and which suppliers would be
+awarded those contracts. The answers to these questions help explain when changes in
+market concentration might appear and why they might shift over time.
+
+## Stockpile Depletion to Replacement Orders
+
+Replenishment orders change who receives contract commitments before they change what is
+physically in U.S. defense product inventories. The first step is for the DoD to
+identify what needs to be ordered. It then commits funds for the needed products through
+contract awards. Suppliers then secure the necessary materials and produce the products.
+The replenishment of 155 mm artillery ammunition highlights how DoD orders were placed
+while suppliers were struggling with production limitations. The Government
+Accountability Office (GAO) reported that increased demand has resulted in a propellant
+shortage and the DoD had subsequently awarded multiyear contracts to replenish the
+ammunition stocks [@gao2024, pp. 4, 6].
+
+## Contract Commitments to Deliveries
+
+The process of turning replacement orders into deliveries takes time. Suppliers need to
+secure inputs and ensure production capacity. In response to the propellant shortage for
+155 mm ammunition, the Army made a concerted effort to increase shell production and
+modernize propellant facilities. This meant that additional contract orders could arrive
+while the capacity to fill them was still being developed.
+
+Supply constraints also change which firms are available to fulfill the orders. In the
+same 155 mm example, the Army began qualifying additional suppliers for metal shells and
+forging. As a result, the number of suppliers participating in the product market
+broadened.
+
+The timing of the process means a single contract award can take several years to fill.
+Thus, each contract award is assigned to the fiscal year of its action date. This allows
+the regression analysis to track how contract commitments were distributed over time.
+
+# Economic Framework
+
+A demand shock can increase or decrease market concentration, depending on which firms
+contracts are awarded to. The response to the shock depends on the ease with which
+suppliers are able to adjust production. Pre-existing production lines and
+qualifications limit which suppliers are able to absorb urgent orders. Over a longer
+period of time, firms can invest in additional production capacity to supply the DoD,
+though uncertainty over future order demand can delay those investments
+[@jofrebonet2003; @pindyck1991]. These competing responses to increased demand give rise
+to a few hypotheses about how market concentration changes after the invasion.
+
+## Hypothesis 1, Incumbent Advantages During Urgent Demand
+
+Defense product market concentration may increase if the larger, more established
+suppliers capture a disproportionate share of the additional contract award dollars.
+These suppliers have equipment and production processes in place that already meet the
+DoD requirements. During periods where delivery speed and reliability are crucial, those
+established pipelines make these suppliers look more attractive than alternatives.
+
+The ability for established suppliers to accommodate an increase in demand may reinforce
+their incumbent position. If this holds true in practice, concentration should rise. If
+the supplier who led the category before the invasion captures a disproportionate share
+of the additional contract awards, its share should rise. Market concentration may also
+increase if other large suppliers gain share, so this paper examines the pre-invasion
+baseline leader’s share separately.
+
+## Hypothesis 2, Expansion and Entry
+
+Another potential response is that market concentration will decrease if established
+suppliers cannot fulfill the increased demand. Increasing production output may require
+new investment in equipment or labor. Other qualified suppliers could have available
+capacity and therefore may receive a larger share of the award dollars.
+
+Another factor in the response is the duration of the demand increase. @pindyck1991
+explains that when investment is difficult to recover, uncertainty surrounding future
+returns can make waiting valuable. In the context of defense product production, a
+supplier may delay investing in specialized equipment if it believes that additional
+orders will be temporary. If smaller suppliers expand because more predictable,
+sustained demand is expected, market concentration could decline over time.
+
+## Response Change Over Time {#sec-response-over-time}
+
+In the immediate response period, the DoD needs to place urgent orders before suppliers
+have had sufficient time to expand production. If most of the existing capacity
+available at that point is held by a few established suppliers, those firms may capture
+a disproportionate share of initial awards. However, as these suppliers take on more
+production responsibilities, the additional work can become more costly. @jofrebonet2003
+documented this mechanism when looking at California highway construction. Contractors
+with larger backlogs were less likely to win additional contracts. Applying this finding
+to the setting of the Ukraine war, it suggests that other qualified suppliers with extra
+capacity could become more competitive as the initial contract recipients’ backlogs
+grow.
+
+As time passes suppliers are able to expand capacity. Pindyck’s [-@pindyck1991] theory
+of irreversible investment may help explain why some firms delay entering into a market
+or expanding their pre-existing production in a market. If suppliers expect sustained
+demand, smaller firms may decide that it is financially worthwhile to make investments.
+If those firms begin to receive a larger share of later contract awards then market
+concentration can decline after initially rising. A different response will likely
+unfold if sustained demand remains uncertain or if the larger suppliers continue to
+account for most of the production capacity expansion.
+
+# Data
+
+This paper uses DoD prime-contract transactions to explore how contract awards were
+distributed across suppliers. The data set contains \stat{eligible-pscs} product
+categories from fiscal year 2017 through 2025. The market concentration and the share of
+each product category’s pre-invasion leader are measured each fiscal year. Product
+categories are then compared for their suitability in meeting Ukraine’s defensive needs
+on a pre-invasion basis.
+
+## Prime-Contract Transactions and Product Categories
+
+The dataset is constructed from prime-contract awards with positive obligations on
+USAspending.gov [@usaspending]. Each contract contains information on the supplier,
+product category, and dollar amount. Prime contracts are those awarded directly by the
+government, so any subcontractor commitments are not included in the dataset. Positive
+contract obligations measure additional funding the DoD awards. Reductions in
+obligations are excluded from the outcomes. Contracts are bucketed by fiscal year, which
+runs from Oct. 1 through Sep. 30. Thus, FY2022 includes months before and after the
+initial invasion.
+
+The sample contains PSC codes from Group 13 (Ammunition and Explosives) and Group 14
+(Guided Missiles). These groups were chosen because they cover products that are
+relevant to the replenishment effort and include categories that vary in their
+suitability for Ukraine’s defense. This variation means that the analysis can compare
+categories with differing expected suitability within a narrower set of products.
+Between the two groups, there were \stat{requested-pscs} categories. The title and
+definition of each PSC category were taken from the October 2020 PSC catalog [@psc2020].
+
+## Exposure Measure
+
+Defense product suitability for Ukraine’s defense is used as a proxy for exposure to
+increased DoD replenishment demand after the invasion. Product categories are classified
+into high and low suitability for Ukraine’s defense. High suitability means that the
+product categories could plausibly meet Ukraine’s military needs in a conventional
+conflict with Russia. This classification is held fixed across fiscal years. A large
+language model is used to classify each category. The LLM used is gpt-5.6-sol, run
+through Expected Parrot’s EDSL platform. To obtain the suitability classification for
+each PSC category, the model is given the October 2020 PSC catalog titles and
+definitions. It is then told to omit any post-invasion procurement data or events that
+may signal suitability. The prompt asks the model to consider whether the products in
+each category would have a clear and substantial role in meeting Ukraine’s anticipated
+combat or support needs in a conventional conflict with Russia. Products determined to
+offer only limited applicability to those needs were classified as low suitability.
+OpenAI reports a knowledge cutoff of February 16, 2026. Thus, the model’s
+classifications may still reflect information learned during training.
+
+The LLM assigns each category to either high suitability, low suitability, or needs
+review and gives a brief justification for each classification. Categories are flagged
+as needs review when the descriptions provided too little information or grouped
+products with different levels of suitability. From the sample set, \stat{reviewed-pscs}
+categories were flagged as needs review which were both determined manually to be in the
+high-suitability group. One of these categories, PSC \stat{reviewed-exclusion}, was later
+excluded from the regression sample due to the baseline-year sample rule described in the
+next section.
+
+## Sample Composition
+
+The analysis dataset was restricted to categories with positive obligations in every
+baseline year from FY2017 through FY2021. This restriction resulted in
+\stat{excluded-pscs} PSC codes being excluded from the dataset
+(\stat{excluded-psc-codes}). \stat{high-pscs} PSC categories were classified as highly
+suitable, and \stat{low-pscs} as less suitable. The final sample had
+\stat{supplier-ueis} different supplier UEIs and approximately
+\stat{obligations-billions} billion in total contract obligations.
+
+## Outcomes
+
+Market concentration is measured using the Herfindahl-Hirschman Index (HHI). HHI is
+calculated by summing the squares of each firm's fractional market share and ranges from
+zero to one. The DoD assigns each supplier a Unique Entity Identifier (UEI) to help
+track contract awards. The baseline leader is identified as the supplier with the
+largest contract obligations in each category over FY2017-2021. That supplier is then
+fixed, and its share of each fiscal year’s positive obligations is calculated.
+
+## Summary Statistics
+
+Table \ref{tbl:summary-statistics} shows variation in how broadly the DoD distributed
+obligations across suppliers. This includes category-years in which a single supplier
+received all positive obligations. Table \ref{tbl:average-outcomes} shows that average
+market concentration rose in high-suitability categories and fell in low-suitability
+categories. The baseline leader’s average share fell in both suitability groups. The
+data illustrates that contract obligations can become more concentrated despite the
+supplier that previously led the category loses share. The annual event study examines
+when these differences emerged.
+
+\tbl[The unit of observation is a PSC category-fiscal year pairing. The dataset covers positive prime contracts from FY2017-FY2025. Both HHI and baseline leader share range from 0 to 1. All contract data is sourced from USAspending.gov.]{summary-statistics}{Summary Statistics For Category-Year Procurement}
+
+\tbl[Figures are unweighted averages across PSC category-fiscal year estimates. “Pp” denotes percentage points. Changes are calculated from unrounded values.]{average-outcomes}{Average Outcomes}
+
+\FloatBarrier
+
+# Methodology
+
+I estimate an annual event study comparing high-suitability categories with
+low-suitability categories. It measures how the gap between the suitability groups
+changed over time relative to FY2021. Determining a causal interpretation depends on how
+the gap would have evolved in the absence of the demand shock caused by the invasion.
+
+## Empirical Strategy
+
+This paper compares how concentration evolved in exposed categories relative to the
+comparison categories. The annual event study model can check for pre-invasion
+differential trends. It also allows the paper to examine whether the suitability groups’
+outcomes were temporary or persistent across fiscal years. The reference year is set to
+FY2021 because it is the last complete fiscal year prior to the invasion.
+
+## Estimating Equation and Inference
+
+$$
+Y_{mt} = \alpha_m + \lambda_t
++ \sum_{\substack{k=2017 \\ k\ne 2021}}^{2025}
+\beta_k(\mathrm{Exposed}_m * \mathbf{1}\{t=k\}) + e_{mt}
+$$ {#eq-event-study}
+
+The PSC categories and fiscal years are indexed by $m$ and $t$ respectively. $Y_{mt}$ is
+either $\mathrm{HHI}_{mt}$ or the baseline leader share. $\mathrm{HHI}_{mt}$ is the
+market concentration index of product category $m$ in fiscal year $t$.
+$\mathrm{Exposed}_m$ is a binary variable. It equals one for high-suitability categories
+and zero for low suitability categories. Category fixed effects are represented by
+$\alpha_m$ and absorb differences between product categories that endure over time. The
+key measure is the $\beta_k$ coefficients. They indicate how the gap between the two
+suitability groups differs in fiscal year $k$ compared to the gap measured in FY2021.
+Positive coefficients suggest that the outcome increased in high-suitability product
+categories relative to the comparison group.
+
+The $\beta_k$ coefficients for the pre-invasion fiscal years are jointly tested to
+determine whether they equal zero. To account for correlation in regression errors
+within the categories over time, the standard errors are clustered by product category.
+
+## Comparison Group and Identifying Assumption
+
+The identifying assumption is product market HHI and baseline leader share would have
+changed in parallel across suitability groups in the absence of the invasion-related
+demand shock. Since both suitability groups consist of products purchased by the DoD
+within the same broader PSC groups, the groups may face common changes in funding
+policy. Fiscal-year fixed effects absorb changes that are present in both groups. An
+event separate from the Ukraine invasion that affects one suitability group more than
+the other may undermine the comparison.
+
+Another concern is the concept of spillovers, when an event in one market creates
+unintended effects on other markets. In the context of this paper, if a supplier serves
+both suitability groups prior to the invasion, but later shifts production capacity
+toward high-suitability products after the demand increases, the Ukraine conflict could
+change which suppliers receive awards in low suitability categories. The regression
+estimates track a relative response across groups. Thus, it includes any effect on the
+comparison group.
+
+# Findings
+
+The estimates show evidence of a temporary increase in market concentration for
+categories classified as highly suitable. The estimated difference in HHI widened in
+FY2022 and FY2023, then fell back close to the FY2021 level by FY2025. This trend is
+consistent with the capacity and entry mechanism discussed earlier in
+@sec-response-over-time. When demand suddenly rises, orders may go disproportionately to
+a few already-qualified suppliers with available capacity. If demand remains elevated,
+other firms have the opportunity and justification to invest more in the market which
+can reduce concentration. The baseline leader estimates show weaker evidence that a
+pre-invasion dominant supplier drove the increase in concentration.
+
+## Supplier Concentration Gap Widened in FY2022-FY2023
+
+Figure \ref{fig:event_study_coefficients} depicts an initial rise in the estimated HHI
+gap between suitability groups. Relative to FY2021, the estimated HHI gap widened by
+\stat{hhi-2022} in FY2022 and \stat{hhi-2023} in FY2023. The largest estimate was the
+FY2023 one, with a \stat{confidence-level} confidence interval of \stat{hhi-2023-low} to
+\stat{hhi-2023-high}. This rules out a decline larger than about
+\stat{hhi-2023-low-magnitude} HHI units and allows for no change or a substantial
+increase. The estimated change in the HHI gap relative to FY2021 fell to \stat{hhi-2024}
+in FY2024 and \stat{hhi-2025} in FY2025. The estimates were largest in FY2022 and
+FY2023, but the FY2025 confidence interval of \stat{hhi-2025-low} to
+\stat{hhi-2025-high} allows for sizable changes in either direction.
+
+The findings are consistent with the mechanism identified in the economic framework. A
+potential reason for the outcome was that trusted suppliers with existing production
+pipelines could take on orders sooner, concentrating obligations among fewer suppliers.
+The decline in the later fiscal years is consistent with alternative suppliers gaining
+market share as production capacity adjusted. To determine whether production capacity
+expansion helped explain the decline in concentration seen in the later years, further
+data on which suppliers gained in their share of obligations within each product
+category post FY2023 would be needed. Then that data would be assessed to see if those
+gains followed documented increases in production capacity or in the qualification of
+new suppliers.
+
+## Baseline-Leader Results Offer Weaker Evidence
+
+If the position of the supplier that already led its category is reinforced by the
+urgent demand, that supplier would capture a larger share of contract obligations.
+Tracking the same pre-invasion leader over time allows the paper to examine whether
+greater concentration coincided with gains for that specific supplier.
+
+In every post-invasion fiscal year, the estimated change in baseline leader’s share was
+positive. It peaked in FY2024 at \stat{leader-2024-pp} percentage points. The average
+baseline leader’s share fell from FY2021 to FY2023 in both suitability groups.
+
+These results offer limited support to the theory that the baseline leader captured a
+disproportionate share of initial contract awards in the period soon after the invasion.
+Market concentration can mechanically rise whenever contract award dollars become more
+concentrated among a smaller group of suppliers, regardless of whether those suppliers
+led prior to the invasion. From FY2021 to FY2023, the baseline leader’s average share
+fell across both groups. This provides limited support for the hypothesis that urgent
+demand increased the pre-invasion leader’s share. A supplier-level decomposition of HHI
+could show how much of the widening in the concentration gap came from the pre-invasion
+leaders versus other suppliers.
+
+## Pre-invasion Trends Support Cautious Interpretation of Leader Share
+
+For HHI, the pre-invasion point estimates are smaller in magnitude than the FY2022 and
+FY2023 estimates. The joint test fails to reject that the pre-invasion coefficients are
+zero ($p$ = \stat{hhi-pretrend-p}). The confidence intervals leave room for differences
+in pre-invasion trends.
+
+The joint test for baseline-leader share fails to reject that the pre-invasion
+coefficients are zero ($p$ = \stat{leader-pretrend-p}). The estimates for FY2019 and
+FY2020 are negative and their confidence intervals do not include zero.
+Figure \ref{fig:pre_invasion_trends} shows why FY2021 is an important comparison point.
+From FY2020 to FY2021, the average baseline leader’s share fell from
+\stat{low-leader-2020} to \stat{low-leader-2021} for the low-suitability PSC categories.
+In the other group, it rose from \stat{high-leader-2020} to \stat{high-leader-2021}.
+Since only \stat{low-pscs} PSC categories were classified as low-suitability, the timing
+of larger contracts could contribute to the swing. The plot in
+Figure \ref{fig:pre_invasion_trends} indicates that the groups diverged before the
+invasion, making it harder to attribute the post-invasion leader-share estimates to the
+demand shock.
+
+\fig[The line connects annual point estimates. The open marker denotes the FY2021 reference. Light bars show \stat{confidence-level} PSC-clustered confidence intervals. Shading marks FY2022, which spans the February 2022 invasion. Sample includes \stat{eligible-pscs} PSCs.]{event_study_coefficients}{Event-study coefficients}
+
+\fig[Unweighted PSC averages by exposure group, FY2017--2021.]{pre_invasion_trends}{Pre-invasion trends by suitability}
+
+## Interpretation and Policy Implications
+
+The framework presented in @sec-response-over-time differentiates between production
+capacity available when demand initially increases and the capacity that suppliers can
+add over time. In the short run, when presented with urgent demand, buyers may rely more
+heavily on a smaller set of established suppliers with qualified production pipelines.
+As those suppliers accumulate backlogs and reach their production capacity, other
+qualified suppliers may become more competitive. @jofrebonet2003 found that California
+highway contractors with larger backlogs were less likely to win additional contracts.
+Over time, if demand is expected to persist, firms may be more willing to invest in
+additional capacity [@pindyck1991], and potential suppliers may find that the costs to
+enter the market or expand are worthwhile [@dunne2013]. Concentration may decline if
+these suppliers win a meaningful share of the later contract awards.
+
+The timing of the estimates is consistent with the mechanism developed in
+@sec-response-over-time. However, changes within each group provide limited evidence to
+support the mechanism itself. Average concentration rose through FY2023 in
+high-suitability categories and fell in low-suitability categories. The later narrowing
+of the gap reflects mainly the concentration of the comparison group returning to FY2021
+levels. Also, the pre-invasion leader’s average share fell in both groups through
+FY2023. In combination, these results suggest a temporary change in relative contract
+award concentration, but leave open how much incumbent advantage and capacity expansion
+contributed.
+
+For the DoD, the important policy question is how to fill orders in periods of urgent
+demand while still keeping more suppliers able to compete for later contracts.
+Qualifying additional suppliers before demand surges could give the DoD more options
+when it needs to place orders quickly. However, a concern with this is how to motivate
+smaller suppliers to invest enough in their capabilities to qualify when future demand
+rises are not easily predicted. When replenishment demand is expected to persist,
+predictable purchase commitments could give suppliers greater confidence that they can
+recover their investment costs of expanding capacity. Tracking bids, supplier
+qualifications, production capacity, and later awards would allow the DoD
+to assess whether more firms are becoming viable suppliers.
+
+# Conclusion
+
+Following the Russian invasion of Ukraine, the estimated gap in product market
+concentration between high-suitability and low-suitability categories widened in FY2022
+and FY2023 and was close to its FY2021 level by FY2025. The suppliers that led their
+categories before the invasion, on average lost share in both suitability groups through
+FY2023. Together, these results suggest a temporary shift in relative market
+concentration, with limited evidence that the baseline leaders gained
+disproportionately.
+
+For the DoD, the estimates point out two questions that are worth looking at. First, did
+contract awards become more concentrated in the exposed categories themselves, and did
+that change persist? Second, did the same set of suppliers continue to receive a large
+share of subsequent contract awards? Following both overall concentration and individual
+supplier shares over many fiscal years would help the DoD distinguish a shift in
+contract awards from persistent reliance on the same few suppliers. Bid and supplier
+qualification records where the reliance persists can help determine whether other
+suppliers face barriers to competing for later contracts.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

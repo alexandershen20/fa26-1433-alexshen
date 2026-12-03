@@ -194,6 +194,10 @@ This command uses saved inputs and labels without downloads or model calls.
 Metadata timestamps and paths vary; figures are regenerated but are not compared
 byte for byte. The historical source workflow remains in the replication guide.
 
+To build the manuscript from the verified analysis, follow the
+[paper setup and build instructions](paper/README.md) and run `make paper`
+from the repository root.
+
 For a new analysis, follow the workflows below.
 
 ## Running the workflows
@@ -291,7 +295,7 @@ execution order, regression details, and failure behavior.
 | [data/derived/](data/derived/README.md) | Pilot outputs, sample definitions, human decisions, and saved classification runs; data ignored by Git. |
 | [output/](output/README.md) | Expanded analysis runs, regression results, figures, and exploratory parent reports. |
 | [replication/](replication/groups_13_14_20261102_173631/README.md) | Release download/rebuild instructions, trusted input fingerprints, and the saved-result verification record. |
-| [paper/](paper/README.md) | Directory reserved for paper sources and drafts. |
+| [paper/](paper/README.md) | Quarto manuscript, bibliography, and paper build instructions. |
 | `.github/ISSUE_TEMPLATE/` | Meeting-preparation and project-decision templates. |
 | `git-practice.md` | Git practice notes, separate from the analysis. |
 
