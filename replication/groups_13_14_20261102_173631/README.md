@@ -124,8 +124,11 @@ compares `pre_period_test_years` and `joint_pre_period_tests` with the rebuilt
 summary. Test years, F statistics, p-values, and numerator/denominator degrees
 of freedom must match exactly; unrelated metadata, paths, and JSON formatting
 may differ. Missing summaries or required test fields stop the comparison.
-Its default destination is `output/groups_13_14_final/`; use
-`make reproduce OUTPUT=output/another_final_run` for a new destination. Complete
+Its default destination is `output/groups_13_14_final/`, which already contains
+the committed final paper PDF. Use
+`make reproduce OUTPUT=output/analysis_rebuild` with a new destination. To also
+generate the manuscript, follow [the paper build guide](../../paper/README.md)
+and use `make paper OUTPUT=output/submission_rebuild` instead. Complete
 environment setup and extract the bundle first. It stops on any mismatch and
 preserves the generated files for inspection. Metadata and PNG bytes are not
 compared to historical files.

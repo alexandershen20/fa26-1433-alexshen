@@ -7,6 +7,27 @@ USAspending contract transactions, builds recipient-level concentration measures
 prepares suitability labels, estimates annual exposure-by-year regressions, and
 plots the saved results.
 
+## Final submission files
+
+- [Final paper PDF](output/groups_13_14_final/paper/paper.pdf)
+- [AI disclosure statement](paper/AI_DISCLOSURE.txt)
+- [Manuscript source and build instructions](paper/README.md)
+
+After setting up Python, Quarto, and TeX and obtaining the archived inputs as
+described below, run the entire cleaning, analysis, and paper build with:
+
+```bash
+make paper OUTPUT=output/submission_rebuild
+```
+
+Choose an output directory that does not already exist. The resulting paper is
+`output/submission_rebuild/paper/paper.pdf`. The build verifies the archived
+inputs, cleans the data, estimates the models, compares the outputs with the
+saved references, regenerates figures, exports manuscript tables and statistics,
+and renders the PDF. The paper's generated tables, figures, and statistical
+inserts come from analysis outputs. See [paper/README.md](paper/README.md) for
+the setup requirements and the outputs behind each paper result.
+
 ## What the code measures
 
 The unit of analysis is a four-character Product and Service Code (PSC) by fiscal
@@ -179,7 +200,7 @@ For saved results, continue with the
 After downloading and extracting its input bundle, the final reproduction command is:
 
 ```bash
-make reproduce
+make reproduce OUTPUT=output/analysis_rebuild
 ```
 
 It verifies the preserved inputs, runs the current pipeline through both figures,
@@ -188,14 +209,17 @@ byte. It also requires `pre_period_test_years` and `joint_pre_period_tests` in
 `regressions/summary.json` to match the archived values exactly, including F
 statistics, p-values, and degrees of freedom. Machine-specific paths and other
 summary metadata are excluded from that comparison.
-Results go to `output/groups_13_14_final/`, which must not already exist.
-For another run, use `make reproduce OUTPUT=output/another_final_run`.
+Results from this command go to `output/analysis_rebuild/`, which must not already
+exist. For another run, choose another new output directory. The Makefile's
+default `OUTPUT` is `output/groups_13_14_final/`; because the repository already
+includes the final PDF there, supply a fresh `OUTPUT` for a full rebuild.
 This command uses saved inputs and labels without downloads or model calls.
 Metadata timestamps and paths vary; figures are regenerated but are not compared
 byte for byte. The historical source workflow remains in the replication guide.
 
 To build the manuscript from the verified analysis, follow the
-[paper setup and build instructions](paper/README.md) and run `make paper`
+[paper setup and build instructions](paper/README.md) and run
+`make paper OUTPUT=output/submission_rebuild`
 from the repository root.
 
 For a new analysis, follow the workflows below.
@@ -207,7 +231,8 @@ Run commands from the repository root after completing
 
 To reproduce the final saved Group 13/14 results, follow the
 [replication guide](replication/groups_13_14_20261102_173631/README.md) and run
-`make reproduce`. The three-PSC pilot and exploratory parent-matching scripts
+`make reproduce OUTPUT=output/analysis_rebuild` with a fresh output directory.
+The three-PSC pilot and exploratory parent-matching scripts
 are retained as historical work and can be ignored for final-result reproduction
 or a new expanded analysis. They are not prerequisites for those workflows.
 Shared cleaning, outcome-calculation, and validation scripts, together with their
@@ -290,14 +315,14 @@ execution order, regression details, and failure behavior.
 
 | Location | Contents |
 |---|---|
-| [code/](code/README.md) | Acquisition, classification, cleaning, analysis, plotting, identifier audits, and two calculation test suites. |
+| [code/](code/README.md) | Acquisition, classification, cleaning, analysis, plotting, manuscript exports, identifier audits, and automated tests. |
 | [data/raw/](data/raw/README.md) | Saved USAspending ZIPs/request records, PSC catalog, and background material; data ignored by Git. |
 | [data/derived/](data/derived/README.md) | Pilot outputs, sample definitions, human decisions, and saved classification runs; data ignored by Git. |
 | [output/](output/README.md) | Expanded analysis runs, regression results, figures, and exploratory parent reports. |
 | [replication/](replication/groups_13_14_20261102_173631/README.md) | Release download/rebuild instructions, trusted input fingerprints, and the saved-result verification record. |
-| [paper/](paper/README.md) | Quarto manuscript, bibliography, and paper build instructions. |
-| `.github/ISSUE_TEMPLATE/` | Meeting-preparation and project-decision templates. |
-| `git-practice.md` | Git practice notes, separate from the analysis. |
+| [paper/](paper/README.md) | Quarto manuscript, bibliography, generated-result inclusion commands, AI disclosure, and paper build instructions. |
+| [Makefile](Makefile) | Entry points for dependency/tests checks, analysis reproduction, and the full paper build. |
+| [tools/research-audit/](tools/research-audit/README.md) | Optional reproducibility review tool; its tests also run during `make check`. |
 
 ## Working practices
 

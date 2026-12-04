@@ -3,6 +3,10 @@
 Edit [paper.qmd](paper.qmd) for manuscript text and
 [references.bib](references.bib) for bibliography entries.
 
+The committed [final PDF](../output/groups_13_14_final/paper/paper.pdf) and
+[AI disclosure statement](AI_DISCLOSURE.txt) are the paper submission files.
+The disclosure is a separate document and is not inserted into the paper PDF.
+
 ## Setup and inputs
 
 1. Set up the [pinned Python environment](../README.md#environment-setup).
@@ -15,15 +19,20 @@ Edit [paper.qmd](paper.qmd) for manuscript text and
    [replication guide](../replication/groups_13_14_20261102_173631/README.md).
    The archive preserves the USAspending extract, PSC definitions, and reviewed
    suitability labels.
-3. Run `make paper` from the repository root. It verifies the archived inputs,
+3. Run `make paper OUTPUT=output/submission_rebuild` from the repository root.
+   It verifies the archived inputs,
    rebuilds and compares the analysis, exports the manuscript's statistics and
-   tables, and renders `output/groups_13_14_final/paper/paper.pdf`.
+   tables, and renders `output/submission_rebuild/paper/paper.pdf`.
 
-The analysis output directory must be new. To repeat the full build, use
+The analysis output directory must be new. The default output directory already
+contains the committed final PDF, so specify a fresh `OUTPUT` even in a new clone.
+To repeat the full build, use
 `make paper OUTPUT=output/paper_rebuild` with a fresh directory name.
 To render edits against a completed run, use
-`make paper-render OUTPUT=output/groups_13_14_final`. Before exporting or rendering,
-this rechecks all 13 reference CSVs and the joint pre-period tests against the
+`make paper-render OUTPUT=output/submission_rebuild` after that full build.
+The committed final PDF alone is not a completed analysis run; this command
+requires the run's analysis outputs as well. Before exporting or rendering,
+the command rechecks all 13 reference CSVs and the joint pre-period tests against the
 archived bundle and regenerates both figures from the checked run. It then
 refreshes the staged paper source and generated table and statistic files.
 A changed reference CSV or joint test stops the build before export or rendering.

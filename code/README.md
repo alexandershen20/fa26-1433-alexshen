@@ -14,7 +14,10 @@ No script installs dependencies.
 
 For the final saved Group 13/14 results, follow the
 [replication guide](../replication/groups_13_14_20261102_173631/README.md) and run
-`make reproduce`. For a new expanded analysis, follow steps 1–3 and 5 below;
+`make reproduce OUTPUT=output/analysis_rebuild` with a fresh output directory.
+For the complete cleaning-to-paper workflow, follow [paper/README.md](../paper/README.md)
+and run `make paper OUTPUT=output/submission_rebuild` after setup.
+For a new expanded analysis, follow steps 1–3 and 5 below;
 skip the historical pilot in step 4.
 
 `run_pilot.py`, `audit_parents.py`, `build_parent_candidates.py`, and

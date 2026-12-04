@@ -8,6 +8,14 @@ committed. The completed `groups_13_14_20261102_173631/` run's CSVs, JSON
 records, and figures are committed. The two incomplete attempts listed below
 are ignored local history and are not part of the final results.
 
+The final paper is committed at
+[groups_13_14_final/paper/paper.pdf](groups_13_14_final/paper/paper.pdf).
+Only the PDF is committed from that directory; regenerate its analysis inputs,
+figures, and manuscript exports with
+`make paper OUTPUT=output/submission_rebuild` after the documented setup.
+This writes a complete run and paper into a new directory rather than replacing
+the submitted PDF. See [paper/README.md](../paper/README.md) for details.
+
 The completed run's CSVs and JSON records are also preserved as reference files
 in the [exact-input replication release](../replication/groups_13_14_20261102_173631/README.md),
 alongside its raw inputs, labels, and source snapshot. A verified offline rebuild
@@ -103,9 +111,10 @@ Recorded absolute paths need not match, so a saved run can be relocated.
 Historical summaries without coefficient fingerprints require the verified
 release-bundle workflow and its archived plotter, or a fresh regression run;
 the current plotter refuses missing fingerprints.
-It saves two-panel PNGs at
-240 dpi, overwriting matching files. `--output-dir` selects another destination.
-No paper document, regression table, or ownership crosswalk is generated.
+It saves two-panel PNGs at 240 dpi and vector PDFs used by the manuscript,
+overwriting matching files. `--output-dir` selects another destination.
+The plotter does not generate the paper or tables; `make paper` combines it with
+the manuscript exporter and Quarto. No ownership crosswalk is generated.
 
 ## Exploratory parent reports
 
