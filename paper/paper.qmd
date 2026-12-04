@@ -288,9 +288,8 @@ market concentration index of product category $m$ in fiscal year $t$.
 $\mathrm{Exposed}_m$ is a binary variable. It equals one for high-suitability categories
 and zero for low suitability categories. Category fixed effects are represented by
 $\alpha_m$ and absorb differences between product categories that endure over time. The
-key measure is the $\beta_k$ coefficients. They indicate how the gap between the two
-suitability groups differs in fiscal year $k$ compared to the gap measured in FY2021.
-Positive coefficients suggest that the outcome increased in high-suitability product
+$\beta_k$ coefficients measure how the gap between the two groups differs in each fiscal
+year relative to FY2021. Positive coefficients suggest that the outcome increased in high-suitability product
 categories relative to the comparison group.
 
 The $\beta_k$ coefficients for the pre-invasion fiscal years are jointly tested to
