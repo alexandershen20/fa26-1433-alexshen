@@ -10,6 +10,9 @@ are ignored local history and are not part of the final results.
 
 The final paper is committed at
 [groups_13_14_final/paper/paper.pdf](groups_13_14_final/paper/paper.pdf).
+The root-level [Final Paper.pdf](../Final%20Paper.pdf) is the submission copy;
+refresh it after rendering a revised manuscript. The separate
+[AI disclosure](../AI_DISCLOSURE.txt) is also at the repository root.
 Only the PDF is committed from that directory; regenerate its analysis inputs,
 figures, and manuscript exports with
 `make paper OUTPUT=output/submission_rebuild` after the documented setup.

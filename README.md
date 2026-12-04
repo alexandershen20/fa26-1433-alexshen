@@ -9,9 +9,15 @@ plots the saved results.
 
 ## Final submission files
 
-- [Final paper PDF](output/groups_13_14_final/paper/paper.pdf)
-- [AI disclosure statement](paper/AI_DISCLOSURE.txt)
+- [Final paper PDF](Final%20Paper.pdf)
+- [AI disclosure statement](AI_DISCLOSURE.txt)
 - [Manuscript source and build instructions](paper/README.md)
+
+The PDF and disclosure are at the repository root for submission. The paper
+build writes its PDF under the selected output directory; the current
+`Final Paper.pdf` is a copy of
+[`output/groups_13_14_final/paper/paper.pdf`](output/groups_13_14_final/paper/paper.pdf).
+After future manuscript edits, rerender and refresh the submission copy.
 
 After setting up Python, Quarto, and TeX and obtaining the archived inputs as
 described below, run the entire cleaning, analysis, and paper build with:
@@ -320,7 +326,8 @@ execution order, regression details, and failure behavior.
 | [data/derived/](data/derived/README.md) | Pilot outputs, sample definitions, human decisions, and saved classification runs; data ignored by Git. |
 | [output/](output/README.md) | Expanded analysis runs, regression results, figures, and exploratory parent reports. |
 | [replication/](replication/groups_13_14_20261102_173631/README.md) | Release download/rebuild instructions, trusted input fingerprints, and the saved-result verification record. |
-| [paper/](paper/README.md) | Quarto manuscript, bibliography, generated-result inclusion commands, AI disclosure, and paper build instructions. |
+| [paper/](paper/README.md) | Quarto manuscript, bibliography, generated-result inclusion commands, and paper build instructions. |
+| [Final Paper.pdf](Final%20Paper.pdf) and [AI_DISCLOSURE.txt](AI_DISCLOSURE.txt) | Final paper and separate AI disclosure for submission. |
 | [Makefile](Makefile) | Entry points for dependency/tests checks, analysis reproduction, and the full paper build. |
 | [tools/research-audit/](tools/research-audit/README.md) | Optional reproducibility review tool; its tests also run during `make check`. |
 

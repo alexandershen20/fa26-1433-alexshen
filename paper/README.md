@@ -3,8 +3,11 @@
 Edit [paper.qmd](paper.qmd) for manuscript text and
 [references.bib](references.bib) for bibliography entries.
 
-The committed [final PDF](../output/groups_13_14_final/paper/paper.pdf) and
-[AI disclosure statement](AI_DISCLOSURE.txt) are the paper submission files.
+The [final PDF](../Final%20Paper.pdf) and
+[AI disclosure statement](../AI_DISCLOSURE.txt) at the repository root are the
+paper submission files. The PDF is a copy of the
+[rendered paper](../output/groups_13_14_final/paper/paper.pdf); refresh the root
+copy after rebuilding a revised manuscript.
 The disclosure is a separate document and is not inserted into the paper PDF.
 
 ## Setup and inputs
