@@ -18,10 +18,12 @@ reproduce:
 paper: reproduce
 	$(MAKE) paper-render OUTPUT="$(OUTPUT)"
 
-# Use paper-render after a verified run to rebuild only the manuscript.
+# Recheck a completed run and regenerate figures before rebuilding the manuscript.
 paper-render: paper-files
 	cd "$(OUTPUT)/paper" && quarto render paper.qmd
 
 paper-files:
+	"$(PYTHON)" -B code/compare_replication_outputs.py --bundle-dir "$(BUNDLE)" --output-dir "$(OUTPUT)" --manifest replication/groups_13_14_20261102_173631/manifest.json
+	"$(PYTHON)" -B code/plot_results.py --run-dir "$(OUTPUT)"
 	"$(PYTHON)" -B code/export_paper_results.py "$(OUTPUT)" "$(OUTPUT)/paper/results"
 	cp paper/paper.qmd paper/references.bib paper/results.tex "$(OUTPUT)/paper/"

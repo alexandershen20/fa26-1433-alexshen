@@ -1,6 +1,8 @@
-"""Shared analysis settings for eligibility and fixed baseline-leader selection."""
+"""Shared settings for baseline selection and the regression specification."""
 
 BASELINE_YEARS = tuple(range(2017, 2022))
+REFERENCE_YEAR = 2021
+TRANSITION_YEAR = 2022
 
 
 def baseline_period():

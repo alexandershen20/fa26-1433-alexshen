@@ -22,8 +22,12 @@ Edit [paper.qmd](paper.qmd) for manuscript text and
 The analysis output directory must be new. To repeat the full build, use
 `make paper OUTPUT=output/paper_rebuild` with a fresh directory name.
 To render edits against a completed run, use
-`make paper-render OUTPUT=output/groups_13_14_final`. This refreshes the staged
-paper source and generated table and statistic files from that run.
+`make paper-render OUTPUT=output/groups_13_14_final`. Before exporting or rendering,
+this rechecks all 13 reference CSVs and the joint pre-period tests against the
+archived bundle and regenerates both figures from the checked run. It then
+refreshes the staged paper source and generated table and statistic files.
+A changed reference CSV or joint test stops the build before export or rendering.
+`make paper-files` performs the same checks and regeneration without rendering.
 
 ## Trace the paper results
 

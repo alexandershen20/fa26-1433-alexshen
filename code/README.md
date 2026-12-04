@@ -48,7 +48,7 @@ Their calculation tests also remain part of the current checks.
 | `run_pilot.py` | Historical, optional: rebuild the fixed three-PSC pilot from saved downloads, running tests first. Not needed for final-result reproduction or expanded runs. |
 | `run_analysis.py` | Orchestrate label preparation, tests, optional downloads, cleaning, validation, baseline eligibility, outcomes, and regressions; add `--plot` to generate both figures in the same run. |
 | `verify_replication_inputs.py` | Check an extracted release bundle's listed file sizes and SHA-256 fingerprints against a separately supplied manifest; no network requests or analysis execution. |
-| `compare_replication_outputs.py` | Compare exactly 13 manifest-listed CSVs byte for byte and require the summary's pre-period test years and joint-test results to match; ignore unrelated metadata and files. Called by `make reproduce`. |
+| `compare_replication_outputs.py` | Compare exactly 13 manifest-listed CSVs byte for byte and require the summary's pre-period test years and joint-test results to match; ignore unrelated metadata and files. Called by `make reproduce` and before manuscript export in `make paper-files` / `make paper-render`. |
 | `audit_parents.py` | Historical exploration, optional: inspect parent identifiers and export review candidates, or print a recipient-identifier audit with `--recipient`. |
 | `build_parent_candidates.py` | Historical exploration, optional: propose exact identifier/normalized-name links from raw recipient/parent profiles for review. |
 | `group_parent_review.py` | Historical exploration, optional: add candidate groups to the existing parent-review CSV while preserving its rows and columns. |
@@ -281,8 +281,12 @@ FY2021 regardless of the selected range.
 The baseline is defined once as `BASELINE_YEARS` in `analysis_settings.py`.
 Eligibility and leader selection read that setting; the runner requires those
 years and records both `baseline_years` and a derived eligibility description
-in the run manifest. The regression reference and transition years remain
-separate statistical settings.
+in the run manifest. `REFERENCE_YEAR` and `TRANSITION_YEAR` in the same settings
+file separately define the regression reference and transition years. The runner's
+required years, regression validation, omitted interaction, joint pre-period test
+cutoff, and saved regression summary all use these shared values. Their defaults
+remain FY2021 and FY2022. The manuscript exporter requires the archived
+FY2017–2025 specification and rejects other reference or transition years.
 
 Without `--download`, exact-sample ZIPs and matching request records must already
 exist and are checked before the run directory is created. With `--download`,
@@ -488,6 +492,8 @@ the downloader and cleaner, they do not accept `--raw-dir`.
 | Replication-input verifier | Required `--bundle-dir` and `--manifest`; reads listed files without modifying them. |
 
 Standalone cleaning/outcome scripts default to `data/derived/` and replace their
-output CSVs. Sample extraction, exposure preparation, regression, expanded runs,
+output CSVs. The cleaner rejects outputs that point to a selected raw ZIP or its
+`request.json` record, including symbolic and hard links, before reading inputs
+or writing output. Sample extraction, exposure preparation, regression, expanded runs,
 and parent-link/group reports preserve existing destinations by refusing them.
 The parent audit replaces its report, while the plotter replaces its PNGs.

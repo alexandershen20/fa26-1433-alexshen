@@ -186,11 +186,13 @@ def main():
     years = sorted(set(args.fy))
     if any(not 2001 <= year <= 9999 for year in years):
         parser.error("Fiscal years must be between 2001 and 9999")
-    # Regression still requires its FY2021 reference and FY2022 transition year.
-    required_years = set(analysis_settings.BASELINE_YEARS) | {2021, 2022}
+    required_years = set(analysis_settings.BASELINE_YEARS) | {
+        analysis_settings.REFERENCE_YEAR, analysis_settings.TRANSITION_YEAR,
+    }
     if years != list(range(min(years), max(years) + 1)) or not required_years.issubset(years):
         parser.error(f"Require consecutive fiscal years including the {analysis_settings.baseline_period()} "
-                     "baseline and regression years FY2021 and FY2022")
+                     f"baseline and regression years FY{analysis_settings.REFERENCE_YEAR} "
+                     f"and FY{analysis_settings.TRANSITION_YEAR}")
     sample_bytes, _, codes = read_codes(args.sample)
     sources = {"sample": (args.sample, sample_bytes, "sample.csv")}
     if args.model_labels:

@@ -1,4 +1,4 @@
-"""Protect selected raw ZIPs from direct or aliased cleaner output paths."""
+"""Protect selected raw ZIPs and request records from cleaner output paths."""
 
 from contextlib import redirect_stdout, redirect_stderr
 import csv
@@ -26,7 +26,10 @@ class CleanerOutputTests(unittest.TestCase):
                                 "contract_transaction_unique_key,recipient_uei,product_or_service_code,action_date,federal_action_obligation\n"
                                 f"{year},AAAAAAAAAAAA,1305,{year}-01-01,10.25\n")
             self.archives.append(archive)
-        self.originals = [archive.read_bytes() for archive in self.archives]
+            archive.with_name("request.json").write_text('{"request": {"fiscal_year": ' + str(year) + '}}\n')
+        self.protected_paths = [path for archive in self.archives
+                                for path in (archive, archive.with_name("request.json"))]
+        self.originals = [path.read_bytes() for path in self.protected_paths]
 
     def run_cleaner(self, output):
         argv = ["clean_usaspending.py", "--fy", "2020", "2021", "--psc", "1305",
@@ -41,12 +44,12 @@ class CleanerOutputTests(unittest.TestCase):
             self.run_cleaner(output)
         self.assertEqual(error.exception.code, 2)
         self.assertIn("Output must not overwrite a selected raw ZIP", errors.getvalue())
-        self.assertEqual([archive.read_bytes() for archive in self.archives], self.originals)
+        self.assertEqual([path.read_bytes() for path in self.protected_paths], self.originals)
 
-    def test_direct_output_to_first_or_later_selected_zip_is_rejected(self):
-        for archive in self.archives:
-            with self.subTest(archive=archive):
-                self.assert_rejected(archive)
+    def test_direct_output_to_first_or_later_selected_raw_file_is_rejected(self):
+        for path in self.protected_paths:
+            with self.subTest(path=path):
+                self.assert_rejected(path)
 
     def test_symlink_to_zip_is_rejected(self):
         alias = self.root / "alias.csv"
@@ -64,6 +67,22 @@ class CleanerOutputTests(unittest.TestCase):
         alias.hardlink_to(self.archives[0])
         self.assert_rejected(alias)
 
+    def test_symlink_to_request_record_is_rejected(self):
+        alias = self.root / "request_alias.csv"
+        alias.symlink_to(self.archives[1].with_name("request.json"))
+        self.assert_rejected(alias)
+        self.assertTrue(alias.is_symlink())
+
+    def test_request_record_via_symlinked_parent_is_rejected(self):
+        alias = self.root / "request_directory"
+        alias.symlink_to(self.archives[0].parent, target_is_directory=True)
+        self.assert_rejected(alias / "request.json")
+
+    def test_hardlink_to_request_record_is_rejected(self):
+        alias = self.root / "request_hardlink.csv"
+        alias.hardlink_to(self.archives[0].with_name("request.json"))
+        self.assert_rejected(alias)
+
     def test_separate_csv_can_be_created_and_replaced(self):
         output = self.root / "derived/cleaned.csv"
         for _ in range(2):
@@ -72,7 +91,7 @@ class CleanerOutputTests(unittest.TestCase):
                 rows = list(csv.DictReader(source))
             self.assertEqual([row["fiscal_year"] for row in rows], ["2020", "2021"])
             self.assertEqual([row["positive_obligations"] for row in rows], ["10.25", "10.25"])
-        self.assertEqual([archive.read_bytes() for archive in self.archives], self.originals)
+        self.assertEqual([path.read_bytes() for path in self.protected_paths], self.originals)
 
 
 if __name__ == "__main__":

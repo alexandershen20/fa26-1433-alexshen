@@ -5,10 +5,11 @@ After separate execution approval, run from the repository root:
     .venv/bin/python code/run_regressions.py --labels PATH_TO_REVIEWED_LABELS.csv
 
 Unweighted OLS: PSC and FY fixed effects, plus exposure x FY interactions.
-FY2021 is omitted; FY2022 remains a transition-year coefficient. Estimate HHI
+By default, FY2021 is omitted and FY2022 remains a transition-year coefficient;
+these years are configured in analysis_settings.py. Estimate HHI
 and baseline-leader share separately, with PSC-clustered, finite-sample-corrected
 SEs and 95% t intervals using G-1 inference degrees of freedom.
-The joint pre-period F test covers all interaction coefficients before FY2022.
+The joint pre-period F test covers all interactions before the transition year.
 
 Requires a complete PSC x observed-year grid and both exposure groups. Missing
 outcomes stop execution; no rows are dropped or filled. Labels must be reviewed
@@ -27,6 +28,8 @@ import json
 from pathlib import Path
 import sys
 
+import analysis_settings
+
 try:
     import numpy as np
     import pandas as pd
@@ -37,7 +40,6 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTCOMES = ["recipient_hhi", "baseline_leader_procurement_share"]
-REFERENCE_YEAR = 2021
 
 
 def load_panel(panel_path, label_path):
@@ -66,8 +68,11 @@ def load_panel(panel_path, label_path):
     if panel.duplicated(["psc", "fiscal_year"]).any():
         raise ValueError("Panel has duplicate PSC/FY keys")
     years = sorted(panel["fiscal_year"].unique().tolist())
-    if REFERENCE_YEAR not in years or min(years) >= REFERENCE_YEAR or max(years) < 2022:
-        raise ValueError("Require FY2021, an earlier pre-period year, and FY2022 or later")
+    if (analysis_settings.REFERENCE_YEAR not in years
+            or min(years) >= analysis_settings.REFERENCE_YEAR
+            or max(years) < analysis_settings.TRANSITION_YEAR):
+        raise ValueError(f"Require FY{analysis_settings.REFERENCE_YEAR}, an earlier pre-period year, "
+                         f"and FY{analysis_settings.TRANSITION_YEAR} or later")
     if years != list(range(min(years), max(years) + 1)):
         raise ValueError("Panel is missing an entire fiscal year")
     if len(panel) != len(labels) * len(years):
@@ -80,17 +85,18 @@ def load_panel(panel_path, label_path):
 
 
 def estimate(panel, years):
-    # Exposure's main effect is absorbed by PSC effects; omit its FY2021 interaction.
+    # Exposure's main effect is absorbed by PSC effects; omit the reference interaction.
     design = pd.get_dummies(panel[["psc", "fiscal_year"]].astype(str), drop_first=True, dtype=float)
     design = sm.add_constant(design, has_constant="add")
-    terms = {year: f"exposure_{year}" for year in years if year != REFERENCE_YEAR}
+    terms = {year: f"exposure_{year}" for year in years if year != analysis_settings.REFERENCE_YEAR}
     for year, term in terms.items():
         design[term] = panel["exposed"] * (panel["fiscal_year"] == year)
     if len(panel) <= design.shape[1] or np.linalg.matrix_rank(design) != design.shape[1]:
         raise ValueError("Design is unidentified or has no residual degrees of freedom")
     clusters = panel["psc"].nunique()
     restrictions = np.eye(design.shape[1])[
-        [design.columns.get_loc(term) for year, term in terms.items() if year < 2022]
+        [design.columns.get_loc(term) for year, term in terms.items()
+         if year < analysis_settings.TRANSITION_YEAR]
     ]
     coefficients, tests = [], {}
     for outcome in OUTCOMES:
@@ -120,11 +126,12 @@ def estimate(panel, years):
         "observations_per_model": len(panel), "psc_clusters": clusters,
         "exposed_pscs": int(panel.loc[panel.exposed == 1, "psc"].nunique()),
         "comparison_pscs": int(panel.loc[panel.exposed == 0, "psc"].nunique()),
-        "fiscal_years": years, "reference_year": REFERENCE_YEAR, "transition_year": 2022,
+        "fiscal_years": years, "reference_year": analysis_settings.REFERENCE_YEAR,
+        "transition_year": analysis_settings.TRANSITION_YEAR,
         "weighting": "unweighted", "fixed_effects": ["psc", "fiscal_year"],
         "covariance": "PSC-clustered with finite-sample correction",
         "confidence_level": 0.95, "inference_df": clusters - 1,
-        "pre_period_test_years": [year for year in terms if year < 2022],
+        "pre_period_test_years": [year for year in terms if year < analysis_settings.TRANSITION_YEAR],
         "joint_pre_period_tests": tests,
         "limitation": "Few or imbalanced clusters can make inference unreliable; passing the pre-period test does not prove parallel trends.",
     }
@@ -132,7 +139,8 @@ def estimate(panel, years):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Estimate annual exposure effects relative to FY2021")
+    parser = argparse.ArgumentParser(
+        description=f"Estimate annual exposure effects relative to FY{analysis_settings.REFERENCE_YEAR}")
     parser.add_argument("--panel", type=Path, default=ROOT / "data/derived/outcome_panel.csv")
     parser.add_argument("--labels", type=Path, required=True, help="Explicitly selected, reviewed exposure CSV")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "output/regressions")
