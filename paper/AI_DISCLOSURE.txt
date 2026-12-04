@@ -1,0 +1,11 @@
+AI disclosure statement for the final paper draft:
+
+I did not use AI to draft the prose in my final paper. I used Codex to help write
+and check my code, document how to run it, and build the workflow that generates
+the paper's tables, statistics, and figures.
+
+For pros: AI use helped me develop the codebase in a reasonable amount of time. Also, it made
+it possible to implement functions and parts that I could not have written on my own.
+
+For cons: AI can make code mistakes or create unnecessarily complicated code. Also, the classifications
+for exposure measure involve subjective judgement.
